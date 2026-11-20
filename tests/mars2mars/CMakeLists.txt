@@ -90,6 +90,20 @@ ecbuild_add_test(
 
 ecbuild_add_test(
     TARGET
+        mars2mars-test-07
+
+    SOURCES
+        mars2mars-test-07.cc
+
+    NO_AS_NEEDED
+
+    LIBS
+        eckit
+        metkit
+)
+
+ecbuild_add_test(
+    TARGET
         mars2mars-test-08
 
     SOURCES
