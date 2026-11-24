@@ -58,8 +58,8 @@ CASE("stream=elda,type=an: member 0 is unperturbed, the others are perturbed") {
 }
 
 CASE("stream=elda,type=4v: member 0 is unperturbed, the others are perturbed") {
-    checkMember("4v", 0, 5, 255);
-    checkMember("4v", 10, 6, 255);
+    checkMember("4v", 0, 5, 0);
+    checkMember("4v", 10, 6, 0);
 }
 
 CASE("stream=elda,type=fc: member 0 is the control forecast, the others are perturbed forecasts") {
