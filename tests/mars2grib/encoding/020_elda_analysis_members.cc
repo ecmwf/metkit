@@ -12,7 +12,8 @@ namespace {
 
 // Analysis products of the ensemble of data assimilations carry a member `number`, so they are encoded with the
 // ensemble templates. Their `typeOfEnsembleForecast` follows the member, as for the forecast of that member.
-void checkMember(const std::string& type, long number, long expectedTypeOfEnsembleForecast) {
+void checkMember(const std::string& type, long number, long expectedTypeOfEnsembleForecast,
+                 long expectedTypeOfProcessedData) {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
     eckit::LocalConfiguration mars;
@@ -46,23 +47,24 @@ void checkMember(const std::string& type, long number, long expectedTypeOfEnsemb
     EXPECT_EQUAL(handle->getLong("productDefinitionTemplateNumber"), 1);
     EXPECT_EQUAL(handle->getLong("perturbationNumber"), number);
     EXPECT_EQUAL(handle->getLong("typeOfEnsembleForecast"), expectedTypeOfEnsembleForecast);
+    EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), expectedTypeOfProcessedData);
 }
 
 }  // namespace
 
 CASE("stream=elda,type=an: member 0 is unperturbed, the others are perturbed") {
-    checkMember("an", 0, 5);
-    checkMember("an", 50, 6);
+    checkMember("an", 0, 5, 0);
+    checkMember("an", 50, 6, 0);
 }
 
 CASE("stream=elda,type=4v: member 0 is unperturbed, the others are perturbed") {
-    checkMember("4v", 0, 5);
-    checkMember("4v", 10, 6);
+    checkMember("4v", 0, 5, 255);
+    checkMember("4v", 10, 6, 255);
 }
 
-CASE("stream=elda,type=fc: unchanged") {
-    checkMember("fc", 0, 5);
-    checkMember("fc", 50, 6);
+CASE("stream=elda,type=fc: member 0 is the control forecast, the others are perturbed forecasts") {
+    checkMember("fc", 0, 5, 3);
+    checkMember("fc", 50, 6, 4);
 }
 
 int main(int argc, char** argv) {
