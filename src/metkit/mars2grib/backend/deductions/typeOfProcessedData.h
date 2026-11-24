@@ -177,6 +177,10 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                 else if (marsType == "icp") {
                     result = tables::TypeOfProcessedData::PerturbedForecastProducts;
                 }
+                else if (marsType == "fc" && has(mars, "number") && get_or_throw<long>(mars, "number") != 0) {
+                    // Forecast of a perturbed ensemble member (e.g. stream=elda): member 0 is the control
+                    result = tables::TypeOfProcessedData::PerturbedForecastProducts;
+                }
                 else if (marsType == "fc" || marsType == "cf") {
                     result = tables::TypeOfProcessedData::ControlForecastProducts;
                 }
