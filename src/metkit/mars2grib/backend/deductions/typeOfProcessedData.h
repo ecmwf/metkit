@@ -152,7 +152,7 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                 result = tables::TypeOfProcessedData::MlBasedForecast;
             }
             else {  // Mars type for everything else
-                if (marsType == "an" || marsType == "me" || marsType == "4i" || marsType == "4v") {
+                if (marsType == "an" || marsType == "me" || marsType == "eme" || marsType == "4i" || marsType == "4v") {
                     result = tables::TypeOfProcessedData::AnalysisProducts;
                 }
                 else if (marsType == "ssd") {
