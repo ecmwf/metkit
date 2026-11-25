@@ -70,7 +70,7 @@ namespace metkit::mars2grib::backend::deductions {
 /// If no override is provided, the value is deduced from `mars::type`:
 /// - `"cf"` → `Unperturbed`
 /// - `"pf"` → `Perturbed`
-/// - `"fc"`, `"gbf"`, `"gwt"`, `"an"`, `"4v"`, `"4i"` → `Unperturbed` for member 0, `Perturbed` otherwise
+/// - `"fc"`, `"gbf"`, `"gwt"`, `"an"`, `"4v"`, `"4i"`, `"eme"` → `Unperturbed` for member 0, `Perturbed` otherwise
 ///   (seasonal `"fc"` streams use the model-physics variants)
 /// - `"icp"` → `InitialConditionsPerturbations`
 /// - `"ep"` → `Perturbed`
@@ -162,9 +162,9 @@ tables::TypeOfEnsembleForecast resolve_TypeOfEnsembleForecast_or_throw(const Mar
             else if (type == "pf") {
                 typeOfEnsembleForecast = tables::TypeOfEnsembleForecast::Perturbed;
             }
-            else if (type == "an" || type == "4v" || type == "4i") {
-                // Analysis products of an individual member of an ensemble of data assimilations (e.g. stream=elda):
-                // as the forecast of that member. Code Table 4.6 has no analysis-specific entries.
+            else if (type == "an" || type == "4v" || type == "4i" || type == "eme") {
+                // Analysis products (and model errors) of an individual member of an ensemble of data assimilations
+                // (e.g. stream=elda): as the forecast of that member. Code Table 4.6 has no analysis-specific entries.
                 const auto perturbationNumber = resolve_PerturbationNumber_or_throw(mars, par, opt);
                 typeOfEnsembleForecast        = (perturbationNumber == 0) ? tables::TypeOfEnsembleForecast::Unperturbed
                                                                           : tables::TypeOfEnsembleForecast::Perturbed;
