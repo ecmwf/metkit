@@ -38,6 +38,14 @@ inline void convertIncremental(const InDict_t& in, OutDict_t& out, eckit::LocalC
                 set_or_throw<long>(out, "param", 138);
                 break;
 
+            case 200139:
+                // Soil temperature level 1 (139), archived on levtype=ml with levelist=1: as convertSFC2SOL does
+                // for 139, which runs before this rule and does not see the 200xxx param
+                set_or_throw<long>(out, "param", 260360);
+                set_or_throw<std::string>(out, "levtype", "sol");
+                set_or_throw<long>(out, "levelist", 1);
+                break;
+
             case 200152:
                 set_or_throw<long>(out, "param", 152);
                 break;

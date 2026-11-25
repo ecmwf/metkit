@@ -19,6 +19,7 @@ foreach( _src
         018_satellite_channel_in_section4.cc
         019_mc_emission_sector_local_chem.cc
         020_elda_analysis_members.cc
+        021_elda_eme_model_error.cc
     )
     get_filename_component( _name "${_src}" NAME_WE )
 
