@@ -90,6 +90,18 @@ eckit::LocalConfiguration mergeLocalConfigs(const eckit::LocalConfiguration& bas
 }  // namespace
 
 // -----------------------------------------------------------------------------
+// Validity of a pre-MTG2 request for the conversion
+// -----------------------------------------------------------------------------
+
+RequestValidity isRequestValidForConversion(const eckit::LocalConfiguration& mars) {
+    return rules::impl::requestValidityForConversion(mars);
+}
+
+RequestValidity isRequestValidForConversion(const metkit::mars::MarsRequest& mars) {
+    return rules::impl::requestValidityForConversion(mars);
+}
+
+// -----------------------------------------------------------------------------
 // Mars2Mars construction
 // -----------------------------------------------------------------------------
 

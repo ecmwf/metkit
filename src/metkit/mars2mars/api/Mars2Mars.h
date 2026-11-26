@@ -35,6 +35,7 @@
 #include "metkit/mars/MarsRequest.h"
 
 #include "metkit/mars2mars/api/Options.h"
+#include "metkit/mars2mars/api/RequestValidity.h"
 #include "metkit/mars2mars/mappings/Mars2MarsReturnValue.h"
 
 namespace metkit::mars2mars {

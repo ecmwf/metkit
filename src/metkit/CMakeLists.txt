@@ -188,6 +188,7 @@ if ( HAVE_MARS2MARS )
         mars2mars/api/Mars2Mars.cc
         mars2mars/api/Mars2Mars.h
         mars2mars/api/Options.h
+        mars2mars/api/RequestValidity.h
         mars2mars/mappings/Mars2MarsReturnValue.h
     )
 endif()

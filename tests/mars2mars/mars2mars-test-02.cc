@@ -94,6 +94,11 @@ CASE("mars2mars_flatten_convert_append_to_json") {
         EXPECT(!points.empty());
 
         for (const auto& point : points) {
+            // A field without a counterpart after the conversion (e.g. a time window ending at step 0)
+            if (!metkit::mars2mars::isRequestValidForConversion(point)) {
+                continue;
+            }
+
             const auto [converted, misc] = mars2mars.convert(point);
 
             convertedPoints.push_back(converted);

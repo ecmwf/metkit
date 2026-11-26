@@ -14,6 +14,7 @@
 #include "eckit/config/LocalConfiguration.h"
 #include "metkit/mars2mars/mappings/Mars2MarsReturnValue.h"
 #include "metkit/mars2mars/mappings/rules/common.h"
+#include "metkit/mars2mars/mappings/rules/windowedStatistics.h"
 #include "metkit/mars2mars/utils/dictionary_traits/dictionary_access_traits.h"
 #include "metkit/mars2mars/utils/mars2marsExceptions.h"
 #include "metkit/mars2mars/utils/outputSchedule.h"
@@ -235,23 +236,22 @@ inline void fixTimespanFS(const InDict_t& in, OutDict_t& out) {
 /// of the model to the current one, so their window is the output interval of the (class, stream, type,
 /// time) context, taken from the output schedule (`mars2mars-output-schedule.yaml`, see `OutputSchedule`).
 /// A step range (the data path) already carries the window and is left alone; only a single step with
-/// `timespan=none` is handled here. Step 0 has no previous step and therefore no window: no such field
-/// exists in the converted archive, so the field is flagged with `misc.dropField`. A context missing from
-/// the schedule is an error: the window is never guessed, and `fs` is reserved for accumulations.
+/// `timespan=none` is handled here. Step 0 has no previous step and therefore no window: such a request is
+/// not valid for conversion (`requestValidityForConversion`) and never reaches this rule through `convertAll`.
+/// A context missing from the schedule is an error: the window is never guessed, and `fs` is reserved for
+/// accumulations.
 template <class InDict_t, class OutDict_t, class OptDict_t>
-inline void fixTimespanSinceLastPostProcessing(const InDict_t& in, OutDict_t& out, eckit::LocalConfiguration& misc,
-                                               const OptDict_t& opts) {
+inline void fixTimespanSinceLastPostProcessing(const InDict_t& in, OutDict_t& out, const OptDict_t& opts) {
     using metkit::mars2mars::utils::OutputSchedule;
     using metkit::mars2mars::utils::dict_traits::get_opt;
     using metkit::mars2mars::utils::dict_traits::get_or_throw;
     using metkit::mars2mars::utils::dict_traits::set_or_throw;
     using metkit::mars2mars::utils::exceptions::Mars2marsGenericException;
 
-    static const std::unordered_set<long> sinceLastPostProcessing{49, 201, 202, 228226, 228227};
-
     try {
-        const long param = get_or_throw<long>(in, "param");
-        if (sinceLastPostProcessing.find(param) == sinceLastPostProcessing.end()) {
+        const long param     = get_or_throw<long>(in, "param");
+        const auto statistic = windowedStatistic(param);
+        if (!statistic || !statistic->sinceLastPostProcessing()) {
             return;
         }
 
@@ -265,11 +265,12 @@ inline void fixTimespanSinceLastPostProcessing(const InDict_t& in, OutDict_t& ou
         const auto stepString = get_opt<std::string>(in, "step");
         const long step       = stepString ? std::stol(*stepString) : get_or_throw<long>(in, "step");
 
-        // Step 0 has no previous output step and therefore no window, whatever the schedule: drop it before the
-        // schedule lookup, so that contexts without a schedule (e.g. enfo 06/18 UTC) do not fail at step 0
+        // No window ends at step 0, whatever the schedule (and whether or not the context has one)
         if (step == 0) {
-            misc.set("dropField", true);
-            return;
+            throw Mars2marsGenericException("param=" + std::to_string(param) +
+                                                " has no window at step 0: check the request with "
+                                                "isRequestValidForConversion before converting it",
+                                            Here());
         }
 
         const auto timeString = get_opt<std::string>(in, "time");
@@ -283,8 +284,8 @@ inline void fixTimespanSinceLastPostProcessing(const InDict_t& in, OutDict_t& ou
         const auto window              = OutputSchedule::get(scheduleFile).window(context, step);
 
         if (!window) {
-            misc.set("dropField", true);
-            return;
+            throw Mars2marsGenericException("No window ends at step " + std::to_string(step) + " for " + context.str(),
+                                            Here());
         }
 
         set_or_throw<std::string>(out, "timespan", std::to_string(*window) + "h");
@@ -296,44 +297,9 @@ inline void fixTimespanSinceLastPostProcessing(const InDict_t& in, OutDict_t& ou
     }
 }
 
-/// @brief Flag a fixed-window statistic at step 0 for dropping.
-///
-/// A window of n hours (`timespan=<n>h`) cannot end at step 0, and the converted archive holds no such field
-/// (the encoder rejects zero-length windows). Accumulations (`fs`) and instantaneous fields (`none`) keep
-/// step 0. The flag is `misc.dropField`, as for the since-last-post-processing params.
-template <class OutDict_t>
-inline void dropFixedWindowAtStepZero(const OutDict_t& out, eckit::LocalConfiguration& misc) {
-    using metkit::mars2mars::utils::dict_traits::get_opt;
-    using metkit::mars2mars::utils::dict_traits::get_or_throw;
-    using metkit::mars2mars::utils::exceptions::Mars2marsGenericException;
-
-    try {
-        const auto timespan = get_opt<std::string>(out, "timespan");
-        if (!timespan || timespan->size() < 2 || timespan->back() != 'h') {
-            return;
-        }
-        const std::string_view hours{timespan->data(), timespan->size() - 1};
-        if (!std::all_of(hours.begin(), hours.end(), [](unsigned char c) { return std::isdigit(c) != 0; })) {
-            return;
-        }
-
-        // The end step: a string in a MarsRequest, (usually) a number in a typed dictionary
-        const auto stepString = get_opt<std::string>(out, "step");
-        const long step       = stepString ? std::stol(*stepString) : get_or_throw<long>(out, "step");
-        if (step == 0) {
-            misc.set("dropField", true);
-        }
-    }
-    catch (...) {
-        // Rethrow nested exceptions
-        std::throw_with_nested(
-            Mars2marsGenericException("Failed to apply the step 0 fixed-window check in output dictionary", Here()));
-    }
-}
-
 /// @brief Convert surface-like legacy requests into sol layer output.
 template <class InDict_t, class OutDict_t, class OptDict_t>
-inline void fixTimespan(const InDict_t& in, OutDict_t& out, eckit::LocalConfiguration& misc, const OptDict_t& opts) {
+inline void fixTimespan(const InDict_t& in, OutDict_t& out, const OptDict_t& opts) {
 
     using metkit::mars2mars::utils::dict_traits::get_or_throw;
     using metkit::mars2mars::utils::dict_traits::set_or_throw;
@@ -347,115 +313,17 @@ inline void fixTimespan(const InDict_t& in, OutDict_t& out, eckit::LocalConfigur
         fixTimespanFS(in, out);
 
         // "Since previous post-processing" params: the window is the output interval
-        fixTimespanSinceLastPostProcessing(in, out, misc, opts);
+        fixTimespanSinceLastPostProcessing(in, out, opts);
 
-        const auto param = get_or_throw<long>(in, "param");
-
-        switch (param) {
-            // Max 2t
-            case 121:
-                setParamTimespan(out, 237167, "6h");
-                break;
-            case 228026:
-                setParamTimespan(out, 237167, "3h");
-                break;
-            case 201:
-                set_or_throw<long>(out, "param", 237167);
-                break;
-
-            // Max 6h CAPE
-            case 228035:
-                setParamTimespan(out, 237117, "6h");
-                break;
-
-            // Max 6h CAPES
-            case 228036:
-                setParamTimespan(out, 237321, "6h");
-                break;
-
-            // Max precipitation
-            case 228222:
-                setParamTimespan(out, 237055, "3h");
-                break;
-            case 228224:
-                setParamTimespan(out, 237055, "6h");
-                break;
-            case 228226:
-                set_or_throw<long>(out, "param", 237055);
-                break;
-
-            // Max wind gust
-            case 123:
-                setParamTimespan(out, 237318, "6h");
-                break;
-            case 228028:
-                setParamTimespan(out, 237318, "3h");
-                break;
-            case 49:
-                set_or_throw<long>(out, "param", 237318);
-                break;
-
-            // Mean flash density ?
-            case 228051:
-                setParamTimespan(out, 235326, "1h");
-                break;
-            case 228057:
-                setParamTimespan(out, 235326, "3h");
-                break;
-            case 228058:
-                setParamTimespan(out, 235326, "6h");
-                break;
-
-            // Min 2t
-            case 122:
-                setParamTimespan(out, 238167, "6h");
-                break;
-            case 228027:
-                setParamTimespan(out, 238167, "3h");
-                break;
-            case 202:
-                set_or_throw<long>(out, "param", 238167);
-                break;
-
-            // Min precipitation
-            case 228223:
-                setParamTimespan(out, 238055, "3h");
-                break;
-            case 228225:
-                setParamTimespan(out, 238055, "6h");
-                break;
-            case 228227:
-                set_or_throw<long>(out, "param", 238055);
-                break;
-
-            // Most frequent precipitation type
-            case 260320:
-                setParamTimespan(out, 260683, "1h");
-                break;
-            case 260321:
-                setParamTimespan(out, 260683, "3h");
-                break;
-            case 260339:
-                setParamTimespan(out, 260683, "6h");
-                break;
-
-            // Most severe precipitation type
-            case 260318:
-                setParamTimespan(out, 260682, "1h");
-                break;
-            case 260319:
-                setParamTimespan(out, 260682, "3h");
-                break;
-            case 260338:
-                setParamTimespan(out, 260682, "6h");
-                break;
-
-            default:
-                break;
+        // Legacy statistics over a time window: the new param, and the fixed window if the legacy param has one
+        if (const auto statistic = windowedStatistic(get_or_throw<long>(in, "param"))) {
+            if (statistic->sinceLastPostProcessing()) {
+                set_or_throw<long>(out, "param", statistic->param);
+            }
+            else {
+                setParamTimespan(out, statistic->param, std::string{statistic->timespan});
+            }
         }
-
-        // A fixed window cannot end at step 0
-        dropFixedWindowAtStepZero(out, misc);
     }
     catch (...) {
         // Rethrow nested exceptions
