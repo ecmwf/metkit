@@ -77,6 +77,10 @@ CASE("type cm Geopotential") {
     EXPECT_EQUAL(handle->getString("domain"), "h");
 
 
+    EXPECT_EQUAL(handle->getLong("typeOfGeneratingProcess"), 4);
+    EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 5);
+
+
     // GRIB2 Local section
     EXPECT_EQUAL(handle->getLong("grib2LocalSectionNumber"), 32);  // Cluster Scenarios
     EXPECT_EQUAL(handle->getLong("clusteringStartTimeStep"), 72);
@@ -126,6 +130,10 @@ CASE("type cr Geopotential") {
     EXPECT_EQUAL(handle->getLong("param"), 129);
     EXPECT_EQUAL(handle->getLong("number"), 2);
     EXPECT_EQUAL(handle->getString("domain"), "h");
+
+
+    EXPECT_EQUAL(handle->getLong("typeOfGeneratingProcess"), 4);
+    EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 5);
 
 
     // GRIB2 Local section

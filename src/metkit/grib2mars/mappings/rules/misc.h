@@ -80,8 +80,6 @@ void extractMisc(const metkit::codes::CodesHandle& grib, MarsDict& mars, MiscDic
                 climatologicalRegime = 255;
             }
 
-            misc.set("typeOfProcessedData", 5);
-
             misc.set("clusteringStartTimeStep", clusteringStartTimeStep);
             misc.set("clusteringEndTimeStep", clusteringEndTimeStep);
             misc.set("representativeMember", representativeMember);
