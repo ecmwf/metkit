@@ -176,8 +176,6 @@ void MarsOp(const MarsDict_t& mars, const ParDict_t& par, const OptDict_t& opt, 
             std::string marsStreamVal = deductions::resolve_Stream_or_throw(mars, par, opt);
             std::string marsExpverVal = deductions::resolve_Expver_or_throw(mars, par, opt);
 
-            metkit::mars2grib::utils::dict_traits::dump_or_ignore(out, "dump.grib");
-
             // Encoding
             set_or_throw<std::string>(out, "marsClass", marsClassVal);
             set_or_throw<std::string>(out, "marsType", marsTypeVal);

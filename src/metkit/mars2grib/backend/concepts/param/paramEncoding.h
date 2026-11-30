@@ -117,7 +117,6 @@ template <std::size_t Stage, std::size_t Section, ParamType Variant, class MarsD
           class OutDict_t>
 void ParamOp(const MarsDict_t& mars, const ParDict_t& par, const OptDict_t& opt, OutDict_t& out) {
 
-    using metkit::mars2grib::utils::dict_traits::dump_or_ignore;
     using metkit::mars2grib::utils::dict_traits::set_or_throw;
     using metkit::mars2grib::utils::exceptions::Mars2GribConceptException;
 
@@ -136,7 +135,6 @@ void ParamOp(const MarsDict_t& mars, const ParDict_t& par, const OptDict_t& opt,
             set_or_throw<long>(out, "paramId", paramId);
         }
         catch (...) {
-            dump_or_ignore(out, "mars2grib_param_concept_failure.grib");
             MARS2GRIB_CONCEPT_RETHROW(
                 param, [&]() { return "Unable to set `param` concept with paramId=" + std::to_string(paramId); }());
         }
