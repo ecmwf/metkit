@@ -128,6 +128,14 @@ inline void convertChemical(const InDict_t& in, OutDict_t& out, eckit::LocalConf
                     return setParamChem(out, 402000, 25);
                 case 210062:
                     return setParamChem(out, 402000, 404);
+                case 210063:
+                    return setParamChem(out, 402000, 31);
+                case 210064:
+                    return setParamChem(out, 401000, 25);
+                case 210065:
+                    return setParamChem(out, 401000, 404);
+                case 210066:
+                    return setParamChem(out, 401000, 31);
                 case 210071:
                     return setParamChem(out, 479000, 4);
                 case 210072:
