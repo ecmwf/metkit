@@ -2,7 +2,7 @@ import pytest
 import logging
 
 from pymetkit.experimental.mars2mars import Mars2Mars
-from pymetkit.experimental.mars2grib import Mars2Grib
+from pymetkit.encoder.mars2grib import Mars2Grib
 from pymetkit.pymetkit_type import MarsRequest
 
 logger = logging.getLogger(__name__)

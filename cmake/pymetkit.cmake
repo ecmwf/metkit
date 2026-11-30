@@ -51,6 +51,7 @@ configure_file(
 set(PYMETKIT_STAGING_PYMETKIT "${PYMETKIT_STAGING}/pymetkit")
 set(PYMETKIT_STAGING_PYMETKIT_INTERNAL "${PYMETKIT_STAGING}/pymetkit/_internal")
 set(PYMETKIT_STAGING_PYMETKIT_EXPERIMENTAL "${PYMETKIT_STAGING}/pymetkit/experimental")
+set(PYMETKIT_STAGING_PYMETKIT_ENCODER "${PYMETKIT_STAGING}/pymetkit/encoder")
 
 add_subdirectory(${_pymetkit_src}/pymetkit ${CMAKE_CURRENT_BINARY_DIR}/pymetkit)
 add_subdirectory(${_pymetkit_src}/pymetkit_bindings ${CMAKE_CURRENT_BINARY_DIR}/pymetkit_bindings)

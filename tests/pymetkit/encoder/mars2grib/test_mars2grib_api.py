@@ -1,6 +1,6 @@
 import pytest
 
-from pymetkit.experimental.mars2grib import Mars2Grib
+from pymetkit.encoder.mars2grib import Mars2Grib
 from pymetkit.pymetkit_type import MarsRequest
 
 

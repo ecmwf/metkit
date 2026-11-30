@@ -66,10 +66,10 @@ endif()
 
 if( HAVE_MARS2GRIB AND HAVE_PYTHON_METKIT_INTERFACE )
     set(test_files_mars2grib
-        experimental/mars2grib/test_mars2grib_api.py
+        encoder/mars2grib/test_mars2grib_api.py
     )
     foreach(test_file ${test_files_mars2grib})
-        add_pymetkit_test("pymetkit_experimental_mars2grib" ${test_file})
+        add_pymetkit_test("pymetkit_encoder_mars2grib" ${test_file})
     endforeach()
 endif()
 
