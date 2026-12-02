@@ -36,8 +36,30 @@ namespace metkit::mars2grib::backend::concepts_ {
 ///
 /// @brief Match the `composition` concept variant.
 ///
-/// The concept is active as `CompositionType::Chem` when `chem` is present,
-/// and as `CompositionType::Aerosol` when `wavelength` is present.
+/// The concept is active for the atmospheric composition params, i.e. the
+/// params of the param/chem split (`400000 <= param < 500000`), which carry
+/// the constituent in the MARS key `chem`, and for the ERA6 CO2 flux params
+/// 228080-228085 (always `CompositionType::Chem`, no `chem` key). For any
+/// other param the concept is not active.
+///
+/// For a param of the param/chem split the variant is selected from the
+/// combination of
+/// - the param, with its last digit (the time statistics) set to 0,
+/// - the constituent `chem`,
+/// - the presence of `wavelength`.
+///
+/// The supported combinations are generated from
+/// `codegen/chemical/mappings.csv` (see the README.md next to it): each row
+/// supports its `new_paramId`/`chemId` combination with the variant in its
+/// `compositionConceptType` column (`Chem`, `Aerosol`, `AerosolOptical` or
+/// `ChemicalSource`), with a `wavelength` only if the row has one. For
+/// example, the mass mixing ratio (402000) and the total column
+/// vertically-integrated mass density (401000) are `CompositionType::Chem`
+/// for the greenhouse gases carbon dioxide (`chem=25`), methane (`chem=404`)
+/// and nitrous oxide (`chem=31`).
+///
+/// A combination that is not in the mapping table is an error: the matcher
+/// throws rather than returning `MISSING`.
 ///
 /// @tparam MarsDict_t Type of the MARS input dictionary
 /// @tparam OptDict_t  Type of the options dictionary
@@ -49,7 +71,9 @@ namespace metkit::mars2grib::backend::concepts_ {
 /// `compile_time_registry_engine::MISSING` when no composition metadata is active.
 ///
 /// @throws metkit::mars2grib::utils::exceptions::Mars2GribMatcherException
-/// If matcher evaluation fails. Lower-level exceptions are preserved through
+/// If `chem` is missing for a param of the param/chem split, if the
+/// param/chem/wavelength combination is not supported, or if matcher
+/// evaluation fails. Lower-level exceptions are preserved through
 /// `std::throw_with_nested`.
 ///
 template <class MarsDict_t, class OptDict_t>

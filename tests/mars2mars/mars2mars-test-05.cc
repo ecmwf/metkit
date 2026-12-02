@@ -24,9 +24,9 @@
 namespace {
 
 eckit::LocalConfiguration converted(const std::string& stream, long param, const std::string& step = "24",
-                                    const std::string& levtype = "sfc") {
+                                    const std::string& levtype = "sfc", const std::string& klass = "mc") {
     eckit::LocalConfiguration mars;
-    mars.set("class", "mc");
+    mars.set("class", klass);
     mars.set("stream", stream);
     mars.set("type", stream == "gfas" ? "ga" : "fc");
     mars.set("expver", "0001");
@@ -126,6 +126,41 @@ CASE("CAMS 216xxx optics and columns") {
     const auto column = converted("oper", 216033);  // Tropospheric column of ozone
     EXPECT_EQUAL(column.getLong("param"), 473000);
     EXPECT_EQUAL(column.getLong("chem"), 236);
+}
+
+CASE("greenhouse gases 210061-210066: mass mixing ratio (402000) and total column mass density (401000)") {
+    const struct test_t {
+        long legacy;
+        std::string levtype;
+        long param;
+        long chem;
+    } tests[]{
+        {210061, "ml", 402000, 25},    // Carbon dioxide mass mixing ratio
+        {210062, "ml", 402000, 404},   // Methane
+        {210063, "ml", 402000, 31},    // Nitrous oxide
+        {210064, "sfc", 401000, 25},   // CO2 column-mean molar fraction
+        {210065, "sfc", 401000, 404},  // CH4 column-mean molar fraction
+        {210066, "sfc", 401000, 31},   // Total column nitrous oxide
+    };
+    // All the atmospheric composition classes need the param/chem split
+    for (const std::string klass : {"mc", "gg", "a5", "cr"}) {
+        for (const auto& t : tests) {
+            SECTION("class=" + klass + ", param=" + std::to_string(t.legacy)) {
+                const auto out = converted("oper", t.legacy, "24", t.levtype, klass);
+                EXPECT_EQUAL(out.getString("class"), klass);
+                EXPECT_EQUAL(out.getLong("param"), t.param);
+                EXPECT_EQUAL(out.getLong("chem"), t.chem);
+            }
+        }
+    }
+}
+
+CASE("the greenhouse gas params keep their legacy paramIds outside the atmospheric composition classes") {
+    for (const long legacy : {210061L, 210062L, 210063L, 210064L, 210065L, 210066L}) {
+        const auto out = converted("oper", legacy, "24", "sfc", "od");
+        EXPECT_EQUAL(out.getLong("param"), legacy);
+        EXPECT(!out.has("chem"));
+    }
 }
 
 CASE("CO2 fluxes keep their legacy paramIds outside class=mc") {

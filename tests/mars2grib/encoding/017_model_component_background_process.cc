@@ -317,6 +317,22 @@ CASE("atmospheric composition: class=mc is IFS-compo (252)") {
     });
 }
 
+CASE("atmospheric composition: class=gg (greenhouse gases) is IFS-compo (252)") {
+    run([] {
+        auto mars = operRequest(167, "sfc");
+        mars.set("class", "gg");
+        const auto misc = miscWithGeneratingProcessIdentifier(2);
+
+        EXPECT(componentOfField(mars) == BackgroundProcess::ifs_compo);
+
+        const auto handle = encode(mars, misc);
+
+        EXPECT_EQUAL(handle->getLong("backgroundProcess"), 252);
+        EXPECT_EQUAL(handle->getString("modelName"), "IFS-compo");
+        EXPECT_EQUAL(handle->getString("mars.levtype"), "sfc");
+    });
+}
+
 CASE("atmospheric composition: class=cr is IFS-compo (deduction only)") {
     auto mars = operRequest(167, "sfc");
     mars.set("class", "cr");
