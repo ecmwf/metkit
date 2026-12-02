@@ -11,12 +11,6 @@
 
 namespace metkit::grib2mars::rules::impl {
 
-bool isStrikeProbability(long paramId) {
-
-    return (paramId == 131074 || paramId == 131075 || paramId == 131076 || paramId == 131077 || paramId == 131089 ||
-            paramId == 131090 || paramId == 131091);
-}
-
 /// Seconds per unit of time of code table 4.4, for the units of fixed length (month, year, ... have none)
 inline std::optional<long> secondsPerUnitOfTime(long indicatorOfUnitOfTime) {
     switch (indicatorOfUnitOfTime) {
@@ -96,11 +90,6 @@ void extractStep(const std::string& keyword, const metkit::codes::CodesHandle& g
             const long endStep          = grib.getLong("endStep");
             const std::string stepRange = std::to_string(startStep) + "-" + std::to_string(endStep);
 
-            if (isStrikeProbability(grib.getLong("paramId")) &&
-                get_or_throw<bool>(opts, "tryFixBadInput_RemoveStepRangeForStrikeProbability")) {
-                set_or_throw<long>(mars, keyword, startStep);
-                return;
-            }
             set_or_throw<std::string>(mars, keyword, stepRange);
         }
 
