@@ -25,6 +25,13 @@ ref = "develop"
 compiler-inputs = ["cxx-compiler"]
 options = "eckit-geo"
 
+# ODB support (metkit/odb), which mars-client builds on.
+[[deps]]
+repo = "ecmwf/odc"
+package = "odc"
+ref = "develop"
+compiler-inputs = ["cxx-compiler"]
+
 [packages.pymetkit]
 compiler-inputs = ["cxx-compiler"]
 allow-stale-deps = true
