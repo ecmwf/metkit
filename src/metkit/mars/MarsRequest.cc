@@ -429,11 +429,11 @@ const Parameter* MarsRequest::find(const std::string& name) const {
 
 size_t MarsRequest::countValues(MarsKeyword key) const {
     const Parameter* p = find(key);
-    return p ? p->count() : 0;
+    return p ? p->values().size() : 0;
 }
 size_t MarsRequest::countValues(const std::string& name) const {
     const Parameter* p = find(name);
-    return p ? p->count() : 0;
+    return p ? p->values().size() : 0;
 }
 
 bool MarsRequest::has(MarsKeyword key) const {

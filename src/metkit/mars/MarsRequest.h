@@ -244,6 +244,8 @@ public:  // methods
     void verb(MarsVerb id) override;
     void verb(const std::string& name);
 
+    /// @return the number of values of the parameter (0 if absent), whether or not its type is flattened: e.g. 2 for
+    /// grid=0.1/0.1. It is not the number of requests the parameter expands to (see Parameter::count()).
     size_t countValues(MarsKeyword key) const;
     size_t countValues(const std::string& name) const;
 
