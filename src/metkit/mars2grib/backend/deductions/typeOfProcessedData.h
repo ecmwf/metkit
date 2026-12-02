@@ -166,8 +166,8 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                     result = (marsStream == "oper") ? tables::TypeOfProcessedData::ForecastProducts
                                                     : tables::TypeOfProcessedData::PerturbedForecastProducts;
                 }
-                else if (marsType == "efi" || marsType == "sot") {
-                    // Index products computed from the control and the perturbed members
+                else if (marsType == "efi" || marsType == "sot" || marsType == "cm" || marsType == "cr") {
+                    // Index products computed from the control and the perturbed members, as well as cluster products
                     result = tables::TypeOfProcessedData::ControlAndPerturbedForecastProducts;
                 }
                 else if (marsType == "efic") {

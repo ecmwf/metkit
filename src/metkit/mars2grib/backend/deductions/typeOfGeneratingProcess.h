@@ -201,7 +201,7 @@ std::optional<tables::TypeOfGeneratingProcess> resolve_TypeOfGeneratingProcess_o
             return {result};
         }
         else if (type == "est" || type == "es" || type == "em" || type == "ses" || type == "efi" || type == "efic" ||
-                 type == "sot") {
+                 type == "sot" || type == "cm" || type == "cr") {
 
             // Ensemble-derived statistical products (ensemble statistics,
             // ensemble standard deviation, ensemble mean, ensemble spread
