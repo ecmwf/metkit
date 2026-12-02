@@ -3,7 +3,6 @@
 
 #include "metkit/mars/TypeParam.h"
 
-#include "eckit/codec/detail/Endian.h"
 #include "eckit/config/Resource.h"
 #include "eckit/io/FileLock.h"
 #include "eckit/log/Log.h"
@@ -14,10 +13,11 @@
 #include "eckit/utils/Tokenizer.h"
 
 #include "metkit/config/LibMetkit.h"
+#include "metkit/mars/MMapFileReader.h"
+#include "metkit/mars/MarsLanguage.h"
 #include "metkit/mars/TypesFactory.h"
 
 #include <algorithm>
-#include <cctype>
 #include <fstream>
 #include <limits>
 #include <set>
@@ -29,116 +29,15 @@
 using eckit::Log;
 using metkit::LibMetkit;
 
+// paramid -> shortname aliases, as read from paramids.yaml
 using ParamIdAliases = std::unordered_map<uint32_t, std::vector<std::string>>;
 
 namespace {
 
-const char* toLittleEndian(uint16_t* value) {
-    if (eckit::codec::Endian::native == eckit::codec::Endian::big) {
-        *value = (*value >> 8) | (*value << 8);
-    }
-    return reinterpret_cast<const char*>(value);
-}
+static eckit::Mutex* local_mutex = 0;
+static pthread_once_t once       = PTHREAD_ONCE_INIT;
 
-const char* toLittleEndian(uint32_t* value) {
-    if (eckit::codec::Endian::native == eckit::codec::Endian::big) {
-        *value = ((*value >> 24) & 0x000000FF) | ((*value >> 8) & 0x0000FF00) | ((*value << 8) & 0x00FF0000) |
-                 ((*value << 24) & 0xFF000000);
-    }
-    return reinterpret_cast<const char*>(value);
-}
-
-uint16_t littleEndian2uint16(const char* value) {
-    uint16_t v = *reinterpret_cast<const uint16_t*>(value);
-    if (eckit::codec::Endian::native == eckit::codec::Endian::big) {
-        v = (v >> 8) | (v << 8);
-    }
-    return v;
-}
-uint32_t littleEndian2uint32(const char* value) {
-    uint32_t v = *reinterpret_cast<const uint32_t*>(value);
-    if (eckit::codec::Endian::native == eckit::codec::Endian::big) {
-        v = ((v >> 24) & 0x000000FF) | ((v >> 8) & 0x0000FF00) | ((v << 8) & 0x00FF0000) | ((v << 24) & 0xFF000000);
-    }
-    return v;
-}
-
-uint8_t read8(std::ifstream& file) {
-    uint8_t size;
-    if (file.read(reinterpret_cast<char*>(&size), sizeof(uint8_t))) {
-        return size;
-    }
-    throw eckit::SeriousBug("Failed to read 8-bit value from file", Here());
-}
-uint16_t read16(std::ifstream& file) {
-    uint16_t size;
-    if (file.read(reinterpret_cast<char*>(&size), sizeof(uint16_t))) {
-        return littleEndian2uint16(reinterpret_cast<const char*>(&size));
-    }
-    throw eckit::SeriousBug("Failed to read 16-bit value from file", Here());
-}
-uint32_t read32(std::ifstream& file) {
-    uint32_t value;
-    if (file.read(reinterpret_cast<char*>(&value), sizeof(uint32_t))) {
-        return littleEndian2uint32(reinterpret_cast<const char*>(&value));
-    }
-    throw eckit::SeriousBug("Failed to read 32-bit value from file", Here());
-}
-std::string readString(std::ifstream& file) {
-    uint8_t size;
-    if (file.read(reinterpret_cast<char*>(&size), sizeof(uint8_t))) {
-        std::string str(size, '\0');
-        if (file.read(str.data(), size)) {
-            return str;
-        }
-    }
-    throw eckit::SeriousBug("Failed to read string from file", Here());
-}
-
-void write16(std::ofstream& file, uint16_t size) {
-    file.write(toLittleEndian(&size), sizeof(uint16_t));
-}
-void write32(std::ofstream& file, uint32_t size) {
-    file.write(toLittleEndian(&size), sizeof(uint32_t));
-}
-void write8(std::ofstream& file, size_t size) {
-    if (size > static_cast<size_t>(std::numeric_limits<uint8_t>::max())) {
-        std::ostringstream oss;
-        oss << "TypeParam: cannot write params.bin - count of " << size << " exceeds the maximum of "
-            << static_cast<size_t>(std::numeric_limits<uint8_t>::max()) << " supported by the uint8_t field width";
-        throw eckit::SeriousBug(oss.str(), Here());
-    }
-    uint8_t size8 = static_cast<uint8_t>(size);
-    file.write(reinterpret_cast<const char*>(&size8), sizeof(uint8_t));
-}
-void write16(std::ofstream& file, size_t size) {
-    if (size > static_cast<size_t>(std::numeric_limits<uint16_t>::max())) {
-        std::ostringstream oss;
-        oss << "TypeParam: cannot write params.bin - count of " << size << " exceeds the maximum of "
-            << static_cast<size_t>(std::numeric_limits<uint16_t>::max()) << " supported by the uint16_t field width";
-        throw eckit::SeriousBug(oss.str(), Here());
-    }
-    uint16_t size16 = static_cast<uint16_t>(size);
-    file.write(toLittleEndian(&size16), sizeof(uint16_t));
-}
-void write32(std::ofstream& file, size_t size) {
-    ASSERT(size <= static_cast<size_t>(std::numeric_limits<uint32_t>::max()));
-    uint32_t size32 = static_cast<uint32_t>(size);
-    file.write(toLittleEndian(&size32), sizeof(uint32_t));
-}
-void writeString(std::ofstream& file, const std::string& str) {
-    if (str.size() > static_cast<size_t>(std::numeric_limits<uint8_t>::max())) {
-        std::ostringstream oss;
-        oss << "TypeParam: cannot write params.bin - string '" << str << "' has length " << str.size()
-            << " which exceeds the maximum of " << static_cast<size_t>(std::numeric_limits<uint8_t>::max())
-            << " supported by the uint8_t field width";
-        throw eckit::SeriousBug(oss.str(), Here());
-    }
-    uint8_t size = static_cast<uint8_t>(str.size());
-    file.write(reinterpret_cast<const char*>(&size), sizeof(uint8_t));
-    file.write(str.data(), size);
-}
-
+/// the paramids as a single value: "id" or, for several paramids, the alternatives "id1|id2|..."
 std::string join(const std::vector<uint32_t>& values) {
 
     if (values.size() == 1) {
@@ -158,12 +57,11 @@ std::string join(const std::vector<uint32_t>& values) {
     return out.str();
 }
 
-eckit::Mutex* local_mutex = 0;
-pthread_once_t once       = PTHREAD_ONCE_INIT;
-
 class Matcher {
 
     std::string name_;
+    metkit::mars::MarsKeyword
+        key_;  // the keyword of name_, to look the values up in a request without converting the name
     std::vector<std::string> values_;
 
     friend class Rule;
@@ -171,7 +69,7 @@ class Matcher {
 public:
 
     Matcher(const std::string& name, std::vector<std::string>&& values);
-    Matcher(std::ifstream& file);
+    Matcher(metkit::mars::MMapFileReader& file);
 
     bool match(const metkit::mars::MarsRequest& request, bool partial = false) const;
 
@@ -185,21 +83,22 @@ public:
 };
 
 Matcher::Matcher(const std::string& name, std::vector<std::string>&& values) :
-    name_(name), values_(std::move(values)) {}
+    name_(name), key_(metkit::mars::MarsLanguage::keyword(name)), values_(std::move(values)) {}
 
-Matcher::Matcher(std::ifstream& file) {
-    name_             = readString(file);
-    uint8_t numValues = read8(file);
+Matcher::Matcher(metkit::mars::MMapFileReader& file) {
+    name_             = file.readString();
+    key_              = metkit::mars::MarsLanguage::keyword(name_);
+    uint8_t numValues = file.read8();
     values_.reserve(numValues);
     for (uint32_t i = 0; i < numValues; i++) {
-        values_.push_back(readString(file));
+        values_.emplace_back(file.readString());
     }
 }
 
 bool Matcher::match(const metkit::mars::MarsRequest& request, bool partial) const {
 
-    std::vector<std::string> vals = request.values(name_, true);
-    if (vals.size() == 0) {
+    const std::vector<std::string>& vals = request.values(key_, true);
+    if (vals.empty()) {
         return partial;
     }
 
@@ -213,10 +112,10 @@ bool Matcher::match(const metkit::mars::MarsRequest& request, bool partial) cons
 }
 
 void Matcher::write(std::ofstream& out) const {
-    writeString(out, name_);
-    write8(out, values_.size());
+    metkit::mars::writeString(out, name_);
+    metkit::mars::write8(out, values_.size());
     for (const auto& v : values_) {
-        writeString(out, v);
+        metkit::mars::writeString(out, v);
     }
 }
 
@@ -254,7 +153,7 @@ public:
 
     Rule(const eckit::Value& matchers, const ParamIdAliases& ids, const std::vector<uint32_t>& values = {},
          const std::map<uint32_t, uint32_t>& param2paramid = {});
-    Rule(std::ifstream& file);
+    Rule(metkit::mars::MMapFileReader& file);
 
     static void setDefault(const eckit::Value& setters, const ParamIdAliases& ids);
 
@@ -268,17 +167,20 @@ public:
 
 private:
 
-    static void mapping(const std::vector<std::string>& aliases, const uint32_t first,
+    /// Registers `first` for each alias, honouring the precedence of the alias position: an alias at an earlier
+    /// position replaces what was registered before, a later one is ignored, at the same position the paramid is added
+    /// to the previous ones if multi-valued params are enabled (see LibMetkit::isMultiParam).
+    static void mapping(const std::vector<std::string>& aliases, uint32_t first,
                         std::map<std::string, std::vector<uint32_t>>& mapping,
                         std::map<std::string, size_t>& precedence);
 };
 
-void initRules() {
+static void initRules() {
     Rule::init();
 }
 
-std::unordered_set<uint32_t> Rule::defaultValues_;
-std::map<std::string, std::vector<uint32_t>> Rule::defaultMapping_;
+std::unordered_set<uint32_t> Rule::defaultValues_{};
+std::map<std::string, std::vector<uint32_t>> Rule::defaultMapping_{};
 
 void Rule::mapping(const std::vector<std::string>& aliases, const uint32_t first,
                    std::map<std::string, std::vector<uint32_t>>& mapping, std::map<std::string, size_t>& precedence) {
@@ -299,18 +201,9 @@ void Rule::mapping(const std::vector<std::string>& aliases, const uint32_t first
                         << "Redefinition ignored: param " << v << "='" << first << "', keeping previous value of '"
                         << join(it->second) << "' " << std::endl;
                 }
-                else {  // same precedence - if enabled, use multiparam values
-                    if (LibMetkit::isMultiParam()) {
-                        bool found = false;
-                        for (const auto& vv : it->second) {
-                            if (vv == first) {
-                                found = true;
-                                break;
-                            }
-                        }
-                        if (!found) {
-                            it->second.insert(it->second.begin(), first);
-                        }
+                else if (LibMetkit::isMultiParam()) {  // same precedence: keep all the paramids
+                    if (std::find(it->second.begin(), it->second.end(), first) == it->second.end()) {
+                        it->second.insert(it->second.begin(), first);
                     }
                 }
                 continue;
@@ -383,31 +276,31 @@ Rule::Rule(const eckit::Value& matchers, const ParamIdAliases& ids, const std::v
     }
 }
 
-Rule::Rule(std::ifstream& file) {
-    uint8_t numMatchers = read8(file);
+Rule::Rule(metkit::mars::MMapFileReader& file) {
+    uint8_t numMatchers = file.read8();
     matchers_.reserve(numMatchers);
     for (uint8_t i = 0; i < numMatchers; ++i) {
         matchers_.emplace_back(file);
     }
-    uint16_t numValues = read16(file);
+    uint16_t numValues = file.read16();
     for (uint16_t i = 0; i < numValues; ++i) {
-        values_.insert(read32(file));
+        values_.insert(file.read32());
     }
-    uint16_t numMappings = read16(file);
+    uint16_t numMappings = file.read16();
     for (uint16_t i = 0; i < numMappings; ++i) {
-        auto key          = readString(file);
-        uint8_t numValues = read8(file);
-        std::vector<uint32_t> values;
-        values.reserve(numValues);
-        for (uint8_t k = 0; k < numValues; ++k) {
-            values.push_back(read32(file));
+        std::string key{file.readString()};
+        uint8_t numIds = file.read8();
+        std::vector<uint32_t> ids;
+        ids.reserve(numIds);
+        for (uint8_t k = 0; k < numIds; ++k) {
+            ids.push_back(file.read32());
         }
-        name2paramid_.emplace(std::move(key), std::move(values));
+        name2paramid_.emplace(std::move(key), std::move(ids));
     }
-    uint16_t numBareIds = read16(file);
+    uint16_t numBareIds = file.read16();
     for (uint16_t i = 0; i < numBareIds; ++i) {
-        const uint32_t number = read16(file);
-        param2paramid_.emplace(number, read32(file));
+        const uint32_t number = file.read16();  // 16 bits are enough since it stores only 3 decimal digits
+        param2paramid_.emplace(number, file.read32());
     }
 }
 
@@ -420,18 +313,19 @@ bool Rule::match(const metkit::mars::MarsRequest& request, bool partial) const {
     return true;
 }
 
+/// looks up a param given as a list of alternatives, e.g. "228|2t": each alternative is looked up on its own
 std::string Rule::lookupAlternatives(const std::string& s) const {
-    static eckit::Tokenizer tokenize{"|"};
+    static const eckit::Tokenizer tokenize{"|"};
 
     std::vector<std::string> vv;
-    std::string out{};
-    std::string separator = "";
     tokenize(s, vv);
 
     if (vv.empty()) {
         throw eckit::UserError("Cannot match parameter '" + s + "'", Here());
     }
 
+    std::string out;
+    std::string separator;
     for (const auto& v : vv) {
         out += separator + lookup(v);
         separator = "|";
@@ -528,26 +422,26 @@ std::string Rule::lookup(const std::string& s) const {
 
 void Rule::write(std::ofstream& out) const {
 
-    write8(out, matchers_.size());
+    metkit::mars::write8(out, matchers_.size());
     for (const auto& m : matchers_) {
         m.write(out);
     }
-    write16(out, values_.size());
+    metkit::mars::write16(out, values_.size());
     for (const auto& v : values_) {
-        write32(out, v);
+        metkit::mars::write32(out, v);
     }
-    write16(out, name2paramid_.size());
+    metkit::mars::write16(out, name2paramid_.size());
     for (const auto& [name, ids] : name2paramid_) {
-        writeString(out, name);
-        write8(out, ids.size());
+        metkit::mars::writeString(out, name);
+        metkit::mars::write8(out, ids.size());
         for (const auto id : ids) {
-            write32(out, id);
+            metkit::mars::write32(out, id);
         }
     }
-    write16(out, param2paramid_.size());
+    metkit::mars::write16(out, param2paramid_.size());
     for (const auto& [number, id] : param2paramid_) {
-        write16(out, static_cast<uint16_t>(number));
-        write32(out, id);
+        metkit::mars::write16(out, static_cast<uint16_t>(number));  // 16 bits are enough since it is only storing 3 decimal digits
+        metkit::mars::write32(out, id);
     }
 }
 
@@ -567,7 +461,7 @@ void Rule::print(std::ostream& out) const {
     out << "],aliases=[";
     sep = "";
     for (const auto& [s, k] : name2paramid_) {
-        out << sep << s << "->" << k;
+        out << sep << s << "->" << join(k);
         sep = ",";
     }
     out << "]";
@@ -582,7 +476,7 @@ void Rule::print(std::ostream& out) const {
     }
 }
 
-std::vector<Rule>* rules = nullptr;
+static std::vector<Rule>* rules = nullptr;
 
 /// Like MARS, a param number given without a table (e.g. 246) that no table-128 param of this context has is
 /// read from the only other table of the context holding that number (e.g. 246 at levtype=sfc is 228246).
@@ -617,64 +511,55 @@ std::map<uint32_t, uint32_t> computeParam2ParamId(const std::unordered_set<uint3
 
 void Rule::init() {
 
-    static bool forceBinfileCreation = eckit::Resource<bool>("$METKIT_FORCE_BINFILE_CREATION", false);
-    static bool legacyParamCheck = eckit::Resource<bool>("metkitLegacyParamCheck;$METKIT_LEGACY_PARAM_CHECK", false);
-    static bool metkitRawParam   = eckit::Resource<bool>("metkitRawParam;$METKIT_RAW_PARAM", false);
+    static bool metkitForceBinfileCreation = eckit::Resource<bool>("$METKIT_FORCE_BINFILE_CREATION", false);
+    static bool metkitLegacyParamCheck =
+        eckit::Resource<bool>("metkitLegacyParamCheck;$METKIT_LEGACY_PARAM_CHECK", false);
+    static bool metkitRawParam = eckit::Resource<bool>("metkitRawParam;$METKIT_RAW_PARAM", false);
 
     local_mutex = new eckit::Mutex();
     rules       = new std::vector<Rule>();
 
-    if (!forceBinfileCreation && !legacyParamCheck && !metkitRawParam) {
+    if (!metkitForceBinfileCreation && !metkitLegacyParamCheck && !metkitRawParam) {
         eckit::PathName paramBinFile = LibMetkit::paramsBinaryFile();
         if (paramBinFile.exists()) {
-            std::ifstream file(paramBinFile.localPath(), std::ios::binary);
+            metkit::mars::MMapFileReader file(paramBinFile.localPath());
 
             try {
-                file.exceptions(std::fstream::failbit | std::fstream::badbit | std::fstream::eofbit);
-                ASSERT(file.good());  // ensure the file stream is good before reading the header
-
-                std::string header(4, '\0');
-                file.read(header.data(), 4);
-                uint16_t version = read16(file);
+                std::string header{file.readString(4)};
+                uint16_t version = file.read16();
 
                 LOG_DEBUG_LIB(LibMetkit) << "Reading parameter binary file header: " << header
                                          << " version: " << version << std::endl;
 
                 if ("PARA" == header && version == LibMetkit::binaryFilesVersion()) {
                     // read defaultValues_
-                    uint32_t numDefaultValues = read32(file);
+                    uint32_t numDefaultValues = file.read32();
                     for (uint32_t i = 0; i < numDefaultValues; i++) {
-                        defaultValues_.insert(read32(file));
+                        defaultValues_.insert(file.read32());
                     }
                     // read defaultMapping_
-                    uint32_t numDefaultMappings = read32(file);
+                    uint32_t numDefaultMappings = file.read32();
                     for (uint32_t i = 0; i < numDefaultMappings; i++) {
-                        auto key          = readString(file);
-                        uint8_t numValues = read8(file);
-                        std::vector<uint32_t> values;
-                        values.reserve(numValues);
-                        for (uint8_t k = 0; k < numValues; ++k) {
-                            values.push_back(read32(file));
+                        std::string key{file.readString()};
+                        uint8_t numIds = file.read8();
+                        std::vector<uint32_t> ids;
+                        ids.reserve(numIds);
+                        for (uint8_t k = 0; k < numIds; ++k) {
+                            ids.push_back(file.read32());
                         }
-                        defaultMapping_.emplace(std::move(key), std::move(values));
+                        defaultMapping_.emplace(std::move(key), std::move(ids));
                     }
                     // read rules
-                    uint32_t numRules = read32(file);
+                    uint32_t numRules = file.read32();
                     rules->reserve(numRules);
                     for (uint32_t ruleIdx = 0; ruleIdx < numRules; ruleIdx++) {
                         rules->emplace_back(file);
                     }
-                    size_t filesize = file.tellg();     // current position is supposed to be the end of the file
-                    file.seekg(0, std::ios_base::end);  // go to end of the file
-                    size_t endpos = file.tellg();
-
-                    if (!(filesize == endpos)) {
+                    if (!file.atEnd()) {  // the whole file must have been consumed, or the format does not match
                         std::ostringstream ss;
                         ss << "Error reading parameter binary file: " << paramBinFile << " - File not fully read";
                         throw eckit::SeriousBug(ss.str(), Here());
                     }
-                    file.close();
-
                     return;
                 }
 
@@ -717,7 +602,7 @@ void Rule::init() {
 
     eckit::ValueMap merge;
 
-    if (legacyParamCheck || (!metkitRawParam)) {
+    if (metkitLegacyParamCheck || (!metkitRawParam)) {
         eckit::Value r = eckit::YAMLParser::decodeFile(LibMetkit::paramYamlFile());
         ASSERT(r.isList());
 
@@ -756,7 +641,7 @@ void Rule::init() {
         }
     }
 
-    if (legacyParamCheck) {
+    if (metkitLegacyParamCheck) {
         for (const auto& [matcher, values] : merge) {
             std::vector<uint32_t> vv;
             for (size_t i = 0; i < values.size(); ++i) {
@@ -819,7 +704,7 @@ void Rule::init() {
 
     (*rules).push_back(Rule{eckit::Value::makeMap(), ParamIdAliases{}});
 
-    if (forceBinfileCreation && !legacyParamCheck && !metkitRawParam) {  // creating the binary file
+    if (metkitForceBinfileCreation && !metkitLegacyParamCheck && !metkitRawParam) {  // creating the binary file
         eckit::PathName paramBinFile = LibMetkit::paramsBinaryFile();
         if (!paramBinFile.exists()) {
 
@@ -839,21 +724,21 @@ void Rule::init() {
 
                         const char* header = "PARA";
                         file.write(header, 4);
-                        write16(file, LibMetkit::binaryFilesVersion());
+                        metkit::mars::write16(file, LibMetkit::binaryFilesVersion());
 
-                        write32(file, Rule::defaultValues_.size());
+                        metkit::mars::write32(file, Rule::defaultValues_.size());
                         for (auto v : defaultValues_) {
-                            write32(file, v);
+                            metkit::mars::write32(file, v);
                         }
-                        write32(file, Rule::defaultMapping_.size());
+                        metkit::mars::write32(file, Rule::defaultMapping_.size());
                         for (const auto& [name, ids] : defaultMapping_) {
-                            writeString(file, name);
-                            write8(file, ids.size());
+                            metkit::mars::writeString(file, name);
+                            metkit::mars::write8(file, ids.size());
                             for (auto v : ids) {
-                                write32(file, v);
+                                metkit::mars::write32(file, v);
                             }
                         }
-                        write32(file, rules->size());
+                        metkit::mars::write32(file, rules->size());
                         for (const auto& r : *rules) {
                             r.write(file);
                         }
@@ -878,15 +763,11 @@ namespace metkit::mars {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-TypeParam::TypeParam(const std::string& name, const eckit::Value& settings) : Type(name, settings), firstRule_(false) {
-
-    if (settings.contains("first_rule")) {
-        firstRule_ = settings["first_rule"];
-    }
-}
+TypeParam::TypeParam(const std::string& type, MarsKeyword key, const eckit::Value& val) : Type(type, key, val) {}
+TypeParam::TypeParam(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {}
 
 void TypeParam::print(std::ostream& out) const {
-    out << "TypeParam[name=" << name_ << "]";
+    out << "TypeParam[name=" << name() << "]";
 }
 
 void TypeParam::pass2(MarsRequest& request) const {
@@ -894,7 +775,7 @@ void TypeParam::pass2(MarsRequest& request) const {
     pthread_once(&once, initRules);
 
     const Rule* rule                = nullptr;
-    std::vector<std::string> values = request.values(name_, true);
+    std::vector<std::string> values = request.values(id_, true);
 
     if (values.size() == 1 && values[0] == "all") {
         return;
@@ -913,7 +794,7 @@ void TypeParam::pass2(MarsRequest& request) const {
     if (!rule) {
         Log::warning() << "TypeParam: cannot find a context to expand 'param' in " << request << std::endl;
 
-        if (firstRule_) {
+        if (firstRule()) {
             bool found = false;
             for (const auto& r : *rules) {
                 if (r.match(request, true)) {

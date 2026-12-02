@@ -19,13 +19,15 @@ public:
 
     LibMetkit();
 
-
-    static uint16_t binaryFilesVersion() { return 2; }
-
-    static bool isMultiParam();
-
     static eckit::PathName configFile(const std::string& filename);
 
+    // v3: language.bin introduced; v4: params.bin / params-multi.bin store a list of paramids per name
+    static uint16_t binaryFilesVersion() { return 4; }
+
+    /// true if a param name may map to several paramids (METKIT_MULTI_PARAM_VALUES), served from params-multi.bin
+    static bool isMultiParam();
+
+    static eckit::PathName languageBinaryFile();
     static eckit::PathName languageYamlFile();
     static std::vector<eckit::PathName> modifiersYamlFiles();
     static eckit::PathName paramYamlFile();
