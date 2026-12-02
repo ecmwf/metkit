@@ -444,6 +444,13 @@ inline void fixTimespan(const InDict_t& in, OutDict_t& out, eckit::LocalConfigur
                 setParamTimespan(out, 260682, "6h");
                 break;
 
+            // These params used to have a stepRange but will not have timespan
+            case 131089:  // Probability of a tropical storm
+            case 131090:  // Probability of a hurricane
+            case 131091:  // Probability of a tropical depression
+                set_or_throw<std::string>(out, "timespan", "none");
+                break;
+
             default:
                 break;
         }
