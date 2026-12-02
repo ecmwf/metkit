@@ -28,10 +28,10 @@
 #include "metkit/mars2grib/backend/models/product-time-spec/ProductTimeSpecClassification.h"
 #include "metkit/mars2grib/backend/models/product-time-spec/ProductTimeSpecInput.h"
 #include "metkit/mars2grib/backend/models/product-time-spec/anchors/AnchorDataTypes.h"
+#include "metkit/mars2grib/backend/models/product-time-spec/detail/ForecastLeadUtils.h"
 #include "metkit/mars2grib/backend/models/product-time-spec/detail/TimeIncrement.h"
 #include "metkit/mars2grib/backend/models/product-time-spec/domains/DomainDataTypes.h"
 #include "metkit/mars2grib/backend/models/product-time-spec/shapes/ShapeDataTypes.h"
-#include "metkit/mars2grib/backend/models/product-time-spec/detail/ForecastLeadUtils.h"
 #include "metkit/mars2grib/utils/TemporalArithmetic.h"
 #include "metkit/mars2grib/utils/generalUtils.h"
 #include "metkit/mars2grib/utils/logUtils.h"
@@ -65,8 +65,8 @@ inline bool match_IFSFromStartSingleLoopPositive_Shape(const ProductTimeSpecInpu
 
     try {
         const bool isNotIndexStatistics = !input.isIndexStatistics;
-        const bool isIfs      = input.regime == SimulationRegime::IFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isIfs                = input.regime == SimulationRegime::IFS;
+        const bool isForecast           = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd" || input.marsStream == "sfdd");
@@ -299,8 +299,8 @@ inline bool check_IFSFromStartSingleLoopPositive_Shape(
         }
 
         const bool isNotIndexStatistics = !input.isIndexStatistics;
-        const bool isIfs      = input.regime == SimulationRegime::IFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isIfs                = input.regime == SimulationRegime::IFS;
+        const bool isForecast           = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd");

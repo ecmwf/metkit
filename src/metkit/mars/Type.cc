@@ -277,12 +277,12 @@ void Context::write(std::ofstream& file) const {
 Type::Type(const std::string& type, MarsKeyword key, const eckit::Value& settings) :
     typeName_(type), id_(key), name_(key ? MarsLanguage::name(id_) : emptyString) {
 
-    flags_[Flatten] = settings.contains("flatten") ? bool(settings["flatten"]) : true;
-    flags_[Multiple] = settings.contains("multiple") ? bool(settings["multiple"]) : false;
+    flags_[Flatten]    = settings.contains("flatten") ? bool(settings["flatten"]) : true;
+    flags_[Multiple]   = settings.contains("multiple") ? bool(settings["multiple"]) : false;
     flags_[Duplicates] = settings.contains("duplicates") ? bool(settings["duplicates"]) : true;
-    flags_[Uppercase] = settings.contains("uppercase") ? bool(settings["uppercase"]) : false;
-    flags_[FirstRule] = settings.contains("first_rule") ? bool(settings["first_rule"]) : false;
-    flags_[HasGroups] = false;  // has groups
+    flags_[Uppercase]  = settings.contains("uppercase") ? bool(settings["uppercase"]) : false;
+    flags_[FirstRule]  = settings.contains("first_rule") ? bool(settings["first_rule"]) : false;
+    flags_[HasGroups]  = false;  // has groups
 
     if (settings.contains("defaults")) {
         eckit::Value defaults = settings["defaults"];
@@ -458,11 +458,21 @@ std::string Type::tidy(const std::string& value, const MarsRequest& request) con
     return result;
 }
 
-bool Type::flatten() const { return flags_[Flatten]; }
-bool Type::multiple() const { return flags_[Multiple]; }
-bool Type::duplicates() const { return flags_[Duplicates]; }
-bool Type::uppercase() const { return flags_[Uppercase]; }
-bool Type::firstRule() const { return flags_[FirstRule]; }
+bool Type::flatten() const {
+    return flags_[Flatten];
+}
+bool Type::multiple() const {
+    return flags_[Multiple];
+}
+bool Type::duplicates() const {
+    return flags_[Duplicates];
+}
+bool Type::uppercase() const {
+    return flags_[Uppercase];
+}
+bool Type::firstRule() const {
+    return flags_[FirstRule];
+}
 
 bool Type::expand(std::string& value, const MarsRequest&) const {
     std::ostringstream oss;
