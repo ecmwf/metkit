@@ -47,14 +47,15 @@ class Type;
 
 //----------------------------------------------------------------------------------------------------------------------
 
+/// The data keywords (the axes of the datacube) of a request, with the verb that defines their types.
+/// It is a part of MarsRequest, which holds the other keywords.
 class MarsDataCube {
 public:  // methods
 
     MarsDataCube(MarsVerb verb);
-    virtual ~MarsDataCube() = default;
 
-    virtual MarsVerb verb() const;
-    virtual void verb(MarsVerb id);
+    MarsVerb verb() const;
+    void verb(MarsVerb id);
 
     using iterator       = std::vector<Parameter>::iterator;
     using const_iterator = std::vector<Parameter>::const_iterator;
@@ -62,8 +63,8 @@ public:  // methods
     std::vector<Parameter>::const_iterator begin() const { return data_.begin(); }
     std::vector<Parameter>::const_iterator end() const { return data_.end(); }
 
-    virtual size_t size() const { return data_.size(); }
-    virtual bool empty() const { return data_.empty(); }
+    size_t size() const { return data_.size(); }
+    bool empty() const { return data_.empty(); }
 
     /// The number of fields the datacube refers to
     size_t count() const;
@@ -75,7 +76,9 @@ public:  // methods
     bool has(MarsKeyword key) const;
     void merge(const MarsDataCube& other);
 
-protected:
+private:  // members
+
+    friend class MarsRequest;
 
     // each verb can have a different set of types, potentially with a different behaviour
     // e.g. retrieve requires a single levtype while list can accept multiple ones
@@ -199,7 +202,7 @@ using ConstParameterIterator = BasicParameterIterator<true>;
 ///
 /// @note Pointers and references returned by find() and values() (and the ones to the parameters) are valid until the
 /// request is modified (a value set, a parameter added or removed), or destroyed.
-class MarsRequest : public MarsDataCube {
+class MarsRequest {
 public:  // methods
 
     using iterator       = ParameterIterator;
@@ -207,15 +210,18 @@ public:  // methods
 
     /// @note Modifying a parameter through an iterator bypasses the checks of the request: use values() to add,
     /// remove or rename one.
-    ParameterIterator begin() { return ParameterIterator(data_, params_); }
-    ParameterIterator end() { return ParameterIterator(data_, params_, true); }
-    ConstParameterIterator begin() const { return ConstParameterIterator(data_, params_); }
-    ConstParameterIterator end() const { return ConstParameterIterator(data_, params_, true); }
+    ParameterIterator begin() { return ParameterIterator(cube_.data_, params_); }
+    ParameterIterator end() { return ParameterIterator(cube_.data_, params_, true); }
+    ConstParameterIterator begin() const { return ConstParameterIterator(cube_.data_, params_); }
+    ConstParameterIterator end() const { return ConstParameterIterator(cube_.data_, params_, true); }
     ConstParameterIterator cbegin() const { return begin(); }
     ConstParameterIterator cend() const { return end(); }
 
-    size_t size() const override;
-    bool empty() const override { return size() == 0; }
+    size_t size() const;
+    bool empty() const { return size() == 0; }
+
+    /// The number of fields the request refers to
+    size_t count() const { return cube_.count(); }
 
     MarsRequest();
     explicit MarsRequest(MarsVerb verb);
@@ -234,14 +240,14 @@ public:  // methods
     MarsRequest& operator=(const MarsRequest& other)     = default;
     MarsRequest& operator=(MarsRequest&& other) noexcept = default;
 
-    ~MarsRequest() noexcept override = default;
+    ~MarsRequest() noexcept = default;
 
     const std::string& operator[](const std::string&) const;
 
-    MarsVerb verb() const override;
+    MarsVerb verb() const;
     const std::string& verbStr() const { return verbName_; }
 
-    void verb(MarsVerb id) override;
+    void verb(MarsVerb id);
     void verb(const std::string& name);
 
     /// @return the number of values of the parameter (0 if absent), whether or not its type is flattened: e.g. 2 for
@@ -317,7 +323,7 @@ public:  // methods
 
     bool operator<(const MarsRequest& other) const;
 
-    MarsDataCube data() const;
+    const MarsDataCube& data() const { return cube_; }
     /// Returns the parameters in a category, or an empty vector if the category is absent.
     const std::vector<Parameter>& params(Category c) const;
     [[deprecated("extract is deprecated, use data() or postproc() instead")]]
@@ -381,6 +387,7 @@ private:  // methods
 
 private:  // members
 
+    MarsDataCube cube_;  // the data keywords, and the verb that defines their types
     std::string verbName_;
     std::array<std::vector<Parameter>, 4> params_;
 };

@@ -210,10 +210,10 @@ size_t MarsDataCube::count() const {
 
 MarsRequest::MarsRequest() : MarsRequest("retrieve") {}
 
-MarsRequest::MarsRequest(MarsVerb verb) : MarsDataCube(verb), verbName_(MarsLanguage::name(verb)) {}
+MarsRequest::MarsRequest(MarsVerb verb) : cube_(verb), verbName_(MarsLanguage::name(verb)) {}
 
 MarsRequest::MarsRequest(const std::string& verb) :
-    MarsDataCube(MarsLanguage::verb_or_default(eckit::StringTools::lower(verb))),
+    cube_(MarsLanguage::verb_or_default(eckit::StringTools::lower(verb))),
     verbName_(eckit::StringTools::lower(verb)) {}
 
 MarsRequest::MarsRequest(const std::string& verb, const std::map<std::string, std::string>& vals) : MarsRequest(verb) {
@@ -252,12 +252,12 @@ MarsRequest::MarsRequest(const eckit::message::Message& message) : MarsRequest("
     message.getMetadata(setter);
 }
 
-MarsRequest::MarsRequest(eckit::Stream& s, bool validate) : MarsDataCube(0) {
+MarsRequest::MarsRequest(eckit::Stream& s, bool validate) : cube_(0) {
     int size;
 
     s >> verbName_;
     verbName_ = eckit::StringTools::lower(verbName_);
-    MarsDataCube::verb(MarsLanguage::verb_or_default(verbName_));
+    cube_.verb(MarsLanguage::verb_or_default(verbName_));
 
     s >> size;
     ASSERT(size >= 0);
@@ -285,15 +285,15 @@ MarsRequest::MarsRequest(eckit::Stream& s, bool validate) : MarsDataCube(0) {
 
     if (validate) {
         // every parameter must be a keyword of the language of the verb (UserError otherwise)
-        lang_ = MarsLanguage::get(verb());
+        const MarsLanguage& lang = MarsLanguage::get(verb());
         std::vector<Parameter> all(begin(), end());
-        data_.clear();
+        cube_.data_.clear();
         for (auto& v : params_) {
             v.clear();
         }
         for (auto& p : all) {
             if (!p.typed()) {
-                auto type = lang_->get().type(MarsLanguage::keyword(p.name()));
+                auto type = lang.type(MarsLanguage::keyword(p.name()));
                 if (!type) {
                     throw eckit::UserError("Unknown type for parameter " + p.name());
                 }
@@ -305,19 +305,19 @@ MarsRequest::MarsRequest(eckit::Stream& s, bool validate) : MarsDataCube(0) {
 }
 
 MarsVerb MarsRequest::verb() const {
-    if (verb_) {
-        return verb_;
+    if (MarsVerb verb = cube_.verb()) {
+        return verb;
     }
     throw eckit::UserError("Unknown verb " + verbName_);
 }
 
 void MarsRequest::verb(MarsVerb id) {
-    MarsDataCube::verb(id);
+    cube_.verb(id);
     verbName_ = MarsLanguage::name(id);
 }
 void MarsRequest::verb(const std::string& name) {
     verbName_ = eckit::StringTools::lower(name);
-    MarsDataCube::verb(MarsLanguage::verb_or_default(verbName_));
+    cube_.verb(MarsLanguage::verb_or_default(verbName_));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -347,7 +347,7 @@ size_t slot(Category c) {
 const std::vector<Parameter>& MarsRequest::params(Category c) const {
     ASSERT(c != Category::Unknown);
     if (c == Category::Data) {
-        return data_;
+        return cube_.data_;
     }
     return params_[slot(c)];
 }
@@ -355,7 +355,7 @@ const std::vector<Parameter>& MarsRequest::params(Category c) const {
 std::vector<Parameter>& MarsRequest::params(Category c) {
     ASSERT(c != Category::Unknown);
     if (c == Category::Data) {
-        return data_;
+        return cube_.data_;
     }
     return params_[slot(c)];
 }
@@ -475,7 +475,7 @@ void MarsRequest::values(MarsKeyword key, const std::vector<std::string>& vals) 
         // stored by name before the keyword was registered: replace it with a parameter of the keyword
         pp.erase(pp.begin() + pos.index);
     }
-    add(makeParameter(verb_, key, vals));
+    add(makeParameter(cube_.verb(), key, vals));
 }
 void MarsRequest::values(const std::string& name, const std::vector<std::string>& vals) {
     MarsKeyword key = MarsLanguage::keyword_or_default(name);
@@ -500,7 +500,7 @@ void MarsRequest::values(MarsKeyword key, std::vector<std::string>&& vals) {
         // stored by name before the keyword was registered: replace it with a parameter of the keyword
         pp.erase(pp.begin() + pos.index);
     }
-    add(makeParameter(verb_, key, std::move(vals)));
+    add(makeParameter(cube_.verb(), key, std::move(vals)));
 }
 void MarsRequest::values(const std::string& name, std::vector<std::string>&& vals) {
     MarsKeyword key = MarsLanguage::keyword_or_default(name);
@@ -513,10 +513,6 @@ void MarsRequest::values(const std::string& name, std::vector<std::string>&& val
     else {
         add(Parameter(key, name, std::move(vals)));
     }
-}
-
-MarsDataCube MarsRequest::data() const {
-    return *this;
 }
 
 void MarsRequest::erase(MarsKeyword key) {
@@ -550,7 +546,7 @@ const std::string& MarsRequest::operator[](const std::string& name) const {
 }
 
 size_t MarsRequest::size() const {
-    size_t count = MarsDataCube::size();
+    size_t count = cube_.size();
     for (const auto& pp : params_) {
         count += pp.size();
     }
@@ -748,7 +744,7 @@ MarsRequest MarsRequest::extract(const std::string& category) const {
                    : category == "sink"     ? Category::Sink
                                             : Category::Other;
 
-    MarsRequest req(verb_);
+    MarsRequest req(cube_.verb());
     for (const auto& p : params(cat)) {
         req.params(cat).push_back(p);
     }
@@ -791,7 +787,7 @@ MarsRequest MarsRequest::parse(const std::string& s, bool strict) {
 //----------------------------------------------------------------------------------------------------------------------
 
 bool MarsRequest::filter(const MarsRequest& filter) {
-    std::vector<std::vector<Parameter>*> list = {&data_};
+    std::vector<std::vector<Parameter>*> list = {&cube_.data_};
     for (auto& pp : params_) {
         list.push_back(&pp);
     }
@@ -833,7 +829,7 @@ bool MarsRequest::matches(const MarsRequest& other) const {
 }
 
 void MarsRequest::merge(const MarsRequest& other) {
-    std::vector<std::vector<Parameter>*> list = {&data_};
+    std::vector<std::vector<Parameter>*> list = {&cube_.data_};
     for (auto& pp : params_) {
         list.push_back(&pp);
     }
