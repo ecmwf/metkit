@@ -206,24 +206,6 @@ size_t MarsDataCube::count() const {
     return result;
 }
 
-
-ParameterIterator::ParameterIterator(const std::vector<Parameter>& data,
-                                     const std::array<std::vector<Parameter>, 4>& other, bool end) {
-    containers_[0] = &data;
-    for (size_t cat = 0; cat < other.size(); ++cat) {
-        containers_[cat + 1] = &other[cat];
-    }
-    size_t size = 0;
-    if (end) {
-        for (auto container : containers_) {
-            if (container) {
-                size += container->size();
-            }
-        }
-    }
-    index_ = size;
-}
-
 //----------------------------------------------------------------------------------------------------------------------
 
 MarsRequest::MarsRequest() : MarsRequest("retrieve") {}

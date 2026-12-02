@@ -9,11 +9,14 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>  // for size_t
 #include <functional>
 #include <iosfwd>
 #include <iterator>
+#include <type_traits>
+#include <utility>
 #include <map>
 #include <memory>
 #include <optional>
@@ -86,90 +89,98 @@ protected:
 
 /// Random access iterator over the parameters of a request in category order, skipping absent categories
 /// (each category in the order its parameters were added).
-class ParameterIterator {
+/// @tparam Const if true, the parameters are const
+template <bool Const>
+class BasicParameterIterator {
+    template <typename T>
+    using Maybe = std::conditional_t<Const, const T, T>;
+
+    using Containers = std::array<Maybe<std::vector<Parameter>>*, 5>;
+
 public:  // types
 
     using iterator_category = std::random_access_iterator_tag;
     using value_type        = Parameter;
     using difference_type   = std::ptrdiff_t;
-    using pointer           = const value_type*;
-    using reference         = const value_type&;
+    using pointer           = Maybe<value_type>*;
+    using reference         = Maybe<value_type>&;
 
 public:  // methods
 
-    ParameterIterator() = default;
+    BasicParameterIterator() = default;
 
     /// @param end if true, the iterator is the one past the last parameter
-    ParameterIterator(const std::vector<Parameter>& data, const std::array<std::vector<Parameter>, 4>& other,
-                      bool end = false);
+    BasicParameterIterator(Maybe<std::vector<Parameter>>& data, Maybe<std::array<std::vector<Parameter>, 4>>& other,
+                           bool end = false) {
+        containers_[0] = &data;
+        for (size_t cat = 0; cat < other.size(); ++cat) {
+            containers_[cat + 1] = &other[cat];
+        }
+        if (end) {
+            for (auto* container : containers_) {
+                index_ += container ? container->size() : 0;
+            }
+        }
+    }
+
+    /// Conversion from the non-const to the const iterator
+    template <bool C = Const, typename = std::enable_if_t<C>>
+    BasicParameterIterator(const BasicParameterIterator<false>& other) : index_(other.index_) {
+        std::copy(other.containers_.begin(), other.containers_.end(), containers_.begin());
+    }
 
     reference operator*() const { return at(index_); }
     pointer operator->() const { return &at(index_); }
     reference operator[](difference_type n) const { return at(index_ + n); }
 
-    ParameterIterator& operator++() {
-        ++index_;
-        return *this;
-    }
-    ParameterIterator operator++(int) {
-        ParameterIterator tmp = *this;
-        ++index_;
-        return tmp;
-    }
-    ParameterIterator& operator--() {
-        --index_;
-        return *this;
-    }
-    ParameterIterator operator--(int) {
-        ParameterIterator tmp = *this;
-        --index_;
-        return tmp;
-    }
+    BasicParameterIterator& operator++() { return *this += 1; }
+    BasicParameterIterator& operator--() { return *this -= 1; }
+    BasicParameterIterator operator++(int) { return std::exchange(*this, *this + 1); }
+    BasicParameterIterator operator--(int) { return std::exchange(*this, *this - 1); }
 
-    ParameterIterator& operator+=(difference_type n) {
+    BasicParameterIterator& operator+=(difference_type n) {
         index_ += n;
         return *this;
     }
-    ParameterIterator& operator-=(difference_type n) {
-        index_ -= n;
-        return *this;
-    }
+    BasicParameterIterator& operator-=(difference_type n) { return *this += -n; }
 
-    friend ParameterIterator operator+(ParameterIterator it, difference_type n) { return it += n; }
-    friend ParameterIterator operator+(difference_type n, ParameterIterator it) { return it += n; }
-    friend ParameterIterator operator-(ParameterIterator it, difference_type n) { return it -= n; }
-    friend difference_type operator-(const ParameterIterator& a, const ParameterIterator& b) {
+    friend BasicParameterIterator operator+(BasicParameterIterator it, difference_type n) { return it += n; }
+    friend BasicParameterIterator operator+(difference_type n, BasicParameterIterator it) { return it += n; }
+    friend BasicParameterIterator operator-(BasicParameterIterator it, difference_type n) { return it -= n; }
+    friend difference_type operator-(const BasicParameterIterator& a, const BasicParameterIterator& b) {
         return static_cast<difference_type>(a.index_) - static_cast<difference_type>(b.index_);
     }
 
-    bool operator==(const ParameterIterator& other) const { return index_ == other.index_; }
-    bool operator!=(const ParameterIterator& other) const { return index_ != other.index_; }
-    bool operator<(const ParameterIterator& other) const { return index_ < other.index_; }
-    bool operator>(const ParameterIterator& other) const { return index_ > other.index_; }
-    bool operator<=(const ParameterIterator& other) const { return index_ <= other.index_; }
-    bool operator>=(const ParameterIterator& other) const { return index_ >= other.index_; }
+    bool operator==(const BasicParameterIterator& other) const { return index_ == other.index_; }
+    bool operator!=(const BasicParameterIterator& other) const { return index_ != other.index_; }
+    bool operator<(const BasicParameterIterator& other) const { return index_ < other.index_; }
+    bool operator>(const BasicParameterIterator& other) const { return index_ > other.index_; }
+    bool operator<=(const BasicParameterIterator& other) const { return index_ <= other.index_; }
+    bool operator>=(const BasicParameterIterator& other) const { return index_ >= other.index_; }
 
 private:  // methods
 
-    /// @param i position in the concatenation of the three containers
-    const Parameter& at(size_t i) const {
-        for (const auto* container : containers_) {
-            if (!container) {
-                continue;
-            }
-            if (i < container->size()) {
+    /// @param i position in the concatenation of the containers
+    reference at(size_t i) const {
+        for (auto* container : containers_) {
+            if (container && i < container->size()) {
                 return (*container)[i];
             }
-            i -= container->size();
+            i -= container ? container->size() : 0;
         }
         throw eckit::SeriousBug("ParameterIterator index out of range", Here());
     }
 
 private:  // members
 
-    std::array<const std::vector<Parameter>*, 5> containers_{};
+    friend class BasicParameterIterator<!Const>;
+
+    Containers containers_{};
     size_t index_ = 0;
 };
+
+using ParameterIterator      = BasicParameterIterator<false>;
+using ConstParameterIterator = BasicParameterIterator<true>;
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -192,10 +203,16 @@ class MarsRequest : public MarsDataCube {
 public:  // methods
 
     using iterator       = ParameterIterator;
-    using const_iterator = ParameterIterator;
+    using const_iterator = ConstParameterIterator;
 
-    ParameterIterator begin() const { return ParameterIterator(data_, params_); }
-    ParameterIterator end() const { return ParameterIterator(data_, params_, true); }
+    /// @note Modifying a parameter through an iterator bypasses the checks of the request: use values() to add,
+    /// remove or rename one.
+    ParameterIterator begin() { return ParameterIterator(data_, params_); }
+    ParameterIterator end() { return ParameterIterator(data_, params_, true); }
+    ConstParameterIterator begin() const { return ConstParameterIterator(data_, params_); }
+    ConstParameterIterator end() const { return ConstParameterIterator(data_, params_, true); }
+    ConstParameterIterator cbegin() const { return begin(); }
+    ConstParameterIterator cend() const { return end(); }
 
     size_t size() const override;
     bool empty() const override { return size() == 0; }
