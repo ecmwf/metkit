@@ -16,8 +16,6 @@ class Mars2Grib:
         self._mars2grib = _Mars2Grib() if options is None else _Mars2Grib(options)
 
     @overload
-    def encode(self, values: list[float], mars: MarsRequest, misc: MarsRequest | None = None) -> bytes: ...
-    @overload
     def encode(self, values: list[float], mars: dict[Any, Any], misc: dict[Any, Any] | None = None) -> bytes: ...
 
     def encode(self, values: list[float], mars, misc=None) -> bytes:

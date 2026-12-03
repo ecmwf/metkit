@@ -158,7 +158,8 @@ def test_encode_mixed_types():
     vals = [237.15] * 213988
 
     with pytest.raises(ValueError, match="mars and misc have to be the same object type"):
-        encoder.encode(vals, mars, misc={})
+        # Mixed types are rejected at runtime, the overloads forbid them statically.
+        encoder.encode(vals, mars, misc={})  # type: ignore[arg-type]
 
 
 def test_construct_with_options():
