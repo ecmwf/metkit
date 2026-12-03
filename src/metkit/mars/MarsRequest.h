@@ -59,7 +59,8 @@ public:  // methods
 
     operator eckit::Value() const;
 
-    const std::string& verb() const;
+    const std::string& verb() const { return verb_; }
+    const std::string& verbStr() const { return verb_; }
 
     size_t countValues(const std::string&) const;
     bool has(const std::string&) const;
