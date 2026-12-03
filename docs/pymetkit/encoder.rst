@@ -1,7 +1,7 @@
 .. _PyMetkit_Encoder:
 
-Encoders
-========
+Encoder
+=======
 
 ``pymetkit.encoder`` provides the GRIB encoding step of the MARS pipeline:
 :class:`~pymetkit.encoder.mars2grib.Mars2Grib` encodes field values as a GRIB2 message,
@@ -28,14 +28,18 @@ describing them, and returns the encoded GRIB2 message as bytes:
 
    mars = {
        "class": "od", "stream": "oper", "type": "fc", "expver": "0001",
-       "origin": "ecmf", "grid": "N200", "param": 130, "levtype": "hl",
-       "levelist": 2, "date": 20260205, "time": 0, "step": 0,
+       "grid": "N200", "param": 167, "levtype": "sfc",
+       "date": 20260205, "time": 0, "step": 0,
    }
-   misc = {}
+   misc = {"generatingProcessIdentifier": 2}  # 2 = CY50r2 in the new component scheme
 
    values = [237.15] * 213988
    grib = Mars2Grib().encode(values, mars, misc)
 
 The ``mars`` and ``misc`` dictionaries carry typed values that the encoder needs
-internally. Passing a :class:`~pymetkit.MarsRequest` is not supported: it normalises all
-values to strings, which the encoder rejects.
+internally. ``misc`` is optional and defaults to empty. Passing a
+:class:`~pymetkit.MarsRequest` is not supported: it normalises all values to strings,
+which the encoder rejects.
+
+Here the request describes 2 m temperature: ecCodes reads it back as param 167 (``2t``)
+on ``levtype`` sfc.

@@ -30,7 +30,7 @@ class Mars2Grib:
         mars:
             Mars keys describing the values.
         misc:
-            Miscellaneous (non-mars) keys describing the values. May be empty.
+            Miscellaneous (non-mars) keys describing the values. Optional, defaults to empty.
 
         Returns
         -------
