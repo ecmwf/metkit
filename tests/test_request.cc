@@ -395,6 +395,10 @@ CASE("test_request_typed_parameters") {
 
     EXPECT_EQUAL(r.countValues("param"), 3u);
     EXPECT_EQUAL(r.countValues("number"), 2u);
+    // countValues is the number of values, also for the keywords that are not flattened (they count 1 as a unit)
+    EXPECT_EQUAL(r.countValues("grid"), 2u);
+    EXPECT_EQUAL(r.countValues("area"), 4u);
+    EXPECT_EQUAL(r.find("grid")->count(), 1u);
     EXPECT(r.find("param")->multiple());
     EXPECT(!r.find("class")->multiple());
 
