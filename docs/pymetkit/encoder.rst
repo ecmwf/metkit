@@ -10,6 +10,12 @@ described by ``mars`` (and optionally ``misc``) dictionaries.
 The encoder requires mars2grib to be included in the ``metkit`` build
 (``ENABLE_MARS2GRIB``, see :ref:`installation-label`).
 
+Mars2Grib
+---------
+
+.. autoapiclass:: pymetkit.encoder.mars2grib.Mars2Grib
+   :members:
+
 Encoding GRIB
 -------------
 
