@@ -15,7 +15,7 @@ class Mars2Grib:
     """
 
     def __init__(self, options: dict | None = None):
-        self._mars2grib = _Mars2Grib() if options is None else Mars2Grib(options)
+        self._mars2grib = _Mars2Grib() if options is None else _Mars2Grib(options)
 
     @overload
     def encode(self, values: list[float], mars: MarsRequest, misc: MarsRequest | None = None) -> bytes: ...

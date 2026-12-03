@@ -159,3 +159,9 @@ def test_encode_mixed_types():
 
     with pytest.raises(ValueError, match="mars and misc have to be the same object type"):
         encoder.encode(vals, mars, misc={})
+
+
+def test_construct_with_options():
+    # Regression: any options dict, even empty, must reach the native encoder.
+    # It used to recurse into Mars2Grib(options) and die with RecursionError.
+    Mars2Grib({})
