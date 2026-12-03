@@ -378,7 +378,7 @@ describing them, and returns the encoded GRIB2 message as bytes:
 
    mars = {
        "class": "od", "stream": "oper", "type": "fc", "expver": "0001",
-       "grid": "N200", "param": 167, "levtype": "sfc",
+       "grid": "N200", "packing": "ccsds", "param": 167, "levtype": "sfc",
        "date": 20260205, "time": 0, "step": 0,
    }
    misc = {"generatingProcessIdentifier": 2}  # 2 = CY50r2 in the new component scheme

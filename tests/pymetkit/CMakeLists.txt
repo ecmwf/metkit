@@ -45,8 +45,13 @@ foreach(test_file ${test_files})
     add_pymetkit_test("pymetkit" ${test_file})
 endforeach()
 
+# Every python snippet in these pages is executed via the sybil conftest in docs/pymetkit.
+# legacy.rst is excluded: its snippets are intentionally invalid (legacy call syntax,
+# sentinel semantics) and serve as illustration only.
 set(doc_test_files
     ../../docs/pymetkit/examples.rst
+    ../../docs/pymetkit/index.rst
+    ../../docs/pymetkit/paramdb.rst
 )
 
 foreach(test_file ${doc_test_files})
@@ -71,6 +76,9 @@ if( HAVE_MARS2GRIB AND HAVE_PYTHON_METKIT_INTERFACE )
     foreach(test_file ${test_files_mars2grib})
         add_pymetkit_test("pymetkit_encoder_mars2grib" ${test_file})
     endforeach()
+
+    # The encoder example imports the staged pymetkit.encoder.mars2grib module.
+    add_pymetkit_test("pymetkit_doc" ../../docs/pymetkit/encoder.rst)
 endif()
 
 
