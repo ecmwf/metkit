@@ -35,7 +35,7 @@ inline constexpr bool saveErrorStack                  = false;
 inline constexpr const char* errorStackPath           = "./";
 inline constexpr bool printErrorStackToStdErr         = false;
 inline constexpr bool skipSection3                    = false;
-inline constexpr bool tryFixBadInput_ZeroAccumulation = false;
+inline constexpr bool tryFixBadInput_ZeroAccumulation = true;
 inline constexpr const char* outputScheduleFile       = "";
 
 }  // namespace defaults

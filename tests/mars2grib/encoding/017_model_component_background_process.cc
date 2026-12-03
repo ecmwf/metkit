@@ -14,7 +14,7 @@
 /// |-------------------------------------------------|-----------|-------------------|
 /// | stream=gfas or stream=gfra                      | gfas      | 144               |
 /// | stream=ldas                                     | ldas      | 246               |
-/// | class=mc, class=cr or class=a5                  | IFS-compo | 252               |
+/// | class=mc, class=gg, class=cr or class=a5        | IFS-compo | 252               |
 /// | levtype=o2d or levtype=o3d                      | nemo      | 250               |
 /// | param 140xxx, 141xxx, 143xxx, 144xxx or 145xxx  | ecwam     | 248               |
 /// | anything else                                   | IFS       | 254               |
@@ -308,6 +308,22 @@ CASE("atmospheric composition: class=mc is IFS-compo (252)") {
         auto mars = operRequest(167, "sfc");
         mars.set("class", "mc");
         const auto misc = miscWithGeneratingProcessIdentifier(2);
+
+        const auto handle = encode(mars, misc);
+
+        EXPECT_EQUAL(handle->getLong("backgroundProcess"), 252);
+        EXPECT_EQUAL(handle->getString("modelName"), "IFS-compo");
+        EXPECT_EQUAL(handle->getString("mars.levtype"), "sfc");
+    });
+}
+
+CASE("atmospheric composition: class=gg (greenhouse gases) is IFS-compo (252)") {
+    run([] {
+        auto mars = operRequest(167, "sfc");
+        mars.set("class", "gg");
+        const auto misc = miscWithGeneratingProcessIdentifier(2);
+
+        EXPECT(componentOfField(mars) == BackgroundProcess::ifs_compo);
 
         const auto handle = encode(mars, misc);
 

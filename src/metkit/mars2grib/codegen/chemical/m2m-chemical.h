@@ -77,7 +77,16 @@ inline long ssaParam(const InDict_t& in) {
     return get_or_throw<std::string>(in, "levtype") == "sfc" ? 482000 : 458000;
 }
 
-/// @brief Convert surface-like legacy requests into sol layer output.
+/// @brief Convert the legacy atmospheric composition params into the param/chem split.
+///
+/// The rule applies to the atmospheric composition classes only: `mc` (CAMS operations, MACC), `gg` (greenhouse
+/// gases), `a5` (CAMS reanalysis) and `cr` (CAMS research). Requests of any other class are left unchanged
+/// and keep their legacy param.
+///
+/// Within these classes the legacy param is looked up per stream (`oper` or `gfas`) in the mapping table
+/// `mars2grib/codegen/chemical/mappings.csv` and replaced by the new `param`, the constituent `chem` and,
+/// for the optical params, the `wavelength` in nm. `timespan` is reset to `none` for instantaneous params.
+/// A param without a mapping is left unchanged.
 template <class InDict_t, class OutDict_t, class OptDict_t>
 inline void convertChemical(const InDict_t& in, OutDict_t& out, eckit::LocalConfiguration& misc,
                             const OptDict_t& opts) {
@@ -91,7 +100,7 @@ inline void convertChemical(const InDict_t& in, OutDict_t& out, eckit::LocalConf
 
         const auto klass = get_or_throw<std::string>(in, "class");
 
-        if (klass != "mc") {
+        if (klass != "mc" && klass != "gg" && klass != "a5" && klass != "cr") {
             return;
         }
 
