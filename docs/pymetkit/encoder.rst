@@ -16,6 +16,21 @@ Mars2Grib
 .. autoapiclass:: pymetkit.encoder.mars2grib.Mars2Grib
    :members:
 
+Encoding GRIB
+-------------
+
+:class:`~pymetkit.encoder.mars2grib.Mars2Grib.encode` takes the values and the dictionaries
+describing them, and returns the encoded GRIB2 message as bytes. The keys it reads are
+listed in :ref:`PyMetkit_Encoder_Keys`. See :ref:`PyMetkit_Encoder_Examples` for example
+encoding for several kinds of products.
+
+The ``mars`` and ``misc`` dictionaries carry typed values that the encoder needs
+internally. ``misc`` is optional and defaults to empty. Passing a
+:class:`~pymetkit.MarsRequest` is not supported: it normalises all values to strings,
+which the encoder rejects.
+
+.. _PyMetkit_Encoder_Keys:
+
 Dictionary keys
 ---------------
 
@@ -366,30 +381,248 @@ MISC dictionary
         - ``list[int]``
         - Cluster products: the members of this cluster.
 
-Encoding GRIB
--------------
+.. _PyMetkit_Encoder_Examples:
 
-:class:`~pymetkit.encoder.mars2grib.Mars2Grib.encode` takes the values and the dictionaries
-describing them, and returns the encoded GRIB2 message as bytes:
+Examples
+--------
 
-.. code-block:: python
+Each example encodes one product with constant values on the N80 reduced Gaussian grid
+(35718 points).
 
-   from pymetkit.encoder.mars2grib import Mars2Grib
+.. collapse:: 2 m temperature from the deterministic forecast at step 42.
 
-   mars = {
-       "class": "od", "stream": "oper", "type": "fc", "expver": "0001",
-       "grid": "N200", "packing": "ccsds", "param": 167, "levtype": "sfc",
-       "date": 20260205, "time": 0, "step": 0,
-   }
-   misc = {"generatingProcessIdentifier": 2}  # 2 = CY50r2 in the new component scheme
+   .. code-block:: python
 
-   values = [237.15] * 213988
-   grib = Mars2Grib().encode(values, mars, misc)
+      from pymetkit.encoder.mars2grib import Mars2Grib
 
-The ``mars`` and ``misc`` dictionaries carry typed values that the encoder needs
-internally. ``misc`` is optional and defaults to empty. Passing a
-:class:`~pymetkit.MarsRequest` is not supported: it normalises all values to strings,
-which the encoder rejects.
+      encoder = Mars2Grib()
 
-Here the request describes 2 m temperature: ecCodes reads it back as param 167 (``2t``)
-on ``levtype`` sfc.
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "od",
+          "stream": "oper",
+          "type": "fc",
+          "param": 167,  # 2t
+          "levtype": "sfc",
+          "step": 42,
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+      }
+
+      vals = [237.15] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("2t.grib", "wb") as f:
+          f.write(grib)
+
+.. collapse:: 10 m wind speed from the deterministic forecast at step 42.
+
+   .. code-block:: python
+
+      from pymetkit.encoder.mars2grib import Mars2Grib
+
+      encoder = Mars2Grib()
+
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "od",
+          "stream": "oper",
+          "type": "fc",
+          "param": 207,  # 10si
+          "levtype": "sfc",
+          "step": 42,
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+      }
+
+      vals = [5.5] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("10si.grib", "wb") as f:
+          f.write(grib)
+
+.. collapse:: Relative humidity at 850 hPa from the deterministic forecast at step 42.
+
+   .. code-block:: python
+
+      from pymetkit.encoder.mars2grib import Mars2Grib
+
+      encoder = Mars2Grib()
+
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "od",
+          "stream": "oper",
+          "type": "fc",
+          "param": 157,  # r
+          "levtype": "pl",
+          "levelist": 850,  # hPa
+          "step": 42,
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+      }
+
+      vals = [75.0] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("r_850.grib", "wb") as f:
+          f.write(grib)
+
+.. collapse:: 2 m temperature averaged over the 24 hours up to step 48 of the deterministic forecast.
+
+   .. code-block:: python
+
+      from pymetkit.encoder.mars2grib import Mars2Grib
+
+      encoder = Mars2Grib()
+
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "od",
+          "stream": "oper",
+          "type": "fc",
+          "param": 228004,  # avg_2t
+          "levtype": "sfc",
+          "step": 48,
+          "timespan": "24h",
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+          "timeIncrementInSeconds": 3600,  # average of hourly values
+      }
+
+      vals = [237.15] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("avg_2t.grib", "wb") as f:
+          f.write(grib)
+
+.. collapse:: 2 m temperature from ensemble member 7 at step 42.
+
+   .. code-block:: python
+
+      from pymetkit.encoder.mars2grib import Mars2Grib
+
+      encoder = Mars2Grib()
+
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "od",
+          "stream": "enfo",
+          "type": "fc",
+          "number": 7,  # ensemble member
+          "param": 167,  # 2t
+          "levtype": "sfc",
+          "step": 42,
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+          "numberOfForecastsInEnsemble": 51,
+      }
+
+      vals = [237.15] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("2t_member_7.grib", "wb") as f:
+          f.write(grib)
+
+.. collapse:: Ensemble mean of 2 m temperature at step 42.
+
+   .. code-block:: python
+
+      from pymetkit.encoder.mars2grib import Mars2Grib
+
+      encoder = Mars2Grib()
+
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "od",
+          "stream": "enfo",
+          "type": "em",  # ensemble mean
+          "param": 167,  # 2t
+          "levtype": "sfc",
+          "step": 42,
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+          "numberOfForecastsInEnsemble": 51,
+      }
+
+      vals = [237.15] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("2t_ensemble_mean.grib", "wb") as f:
+          f.write(grib)
+
+.. collapse:: Total column of carbon dioxide from the CAMS atmospheric composition forecast at step 42.
+
+   .. code-block:: python
+
+      from pymetkit.encoder.mars2grib import Mars2Grib
+
+      encoder = Mars2Grib()
+
+      mars = {
+          "expver": "0001",
+          "date": "2026-12-01",
+          "time": "00:00",
+          "class": "mc",
+          "stream": "oper",
+          "type": "fc",
+          "param": 401000,  # total column vertically-integrated mass density
+          "chem": 25,  # carbon dioxide
+          "levtype": "sfc",
+          "step": 42,
+          "grid": "N80",
+          "packing": "ccsds"
+      }
+
+      misc = {
+          "generatingProcessIdentifier": 2,  # CY50r2
+      }
+
+      vals = [0.006] * 35718
+
+      grib = encoder.encode(vals, mars, misc)
+
+      with open("tc_co2.grib", "wb") as f:
+          f.write(grib)
