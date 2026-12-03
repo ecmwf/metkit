@@ -29,6 +29,11 @@ Keys typed ``int`` do not accept a ``float``.
 MARS dictionary
 ~~~~~~~~~~~~~~~
 
+.. raw:: html
+
+   <details>
+   <summary>Show the MARS dictionary keys</summary>
+
 .. list-table::
    :header-rows: 1
    :widths: 22 18 60
@@ -173,8 +178,17 @@ MARS dictionary
      - ``int`` or ``str``
      - Year.
 
+.. raw:: html
+
+   </details>
+
 MISC dictionary
 ~~~~~~~~~~~~~~~
+
+.. raw:: html
+
+   <details>
+   <summary>Show the MISC dictionary keys</summary>
 
 .. list-table::
    :header-rows: 1
@@ -361,6 +375,10 @@ MISC dictionary
    * - ``ensembleForecastNumbers``
      - ``list[int]``
      - Cluster products: the members of this cluster.
+
+.. raw:: html
+
+   </details>
 
 Encoding GRIB
 -------------
