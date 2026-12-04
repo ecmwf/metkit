@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 2025- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @file compositionEncoding.h
@@ -87,7 +80,10 @@ namespace metkit::mars2grib::backend::concepts_ {
 ///
 template <std::size_t Stage, std::size_t Section, CompositionType Variant>
 constexpr bool compositionApplicable() {
-    return (Stage == StagePreset && Section == SecProductDefinitionSection);
+    // Also at runtime: the `param` concept sets paramId again at StageRuntime. For the ECMWF-local emission-sector
+    // params (412000, 463000, 465000, ...) paramId sets localTablesVersion 2, which hides a local chem (e.g. 99, 919;
+    // these need 1). Setting chemId after paramId (recipe order) keeps both decodable, as in the CAMS reanalysis (a5).
+    return ((Stage == StagePreset || Stage == StageRuntime) && Section == SecProductDefinitionSection);
 }
 
 

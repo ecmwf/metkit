@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 /// @file   test_date.cc
 /// @author Emanuele Danovaro
@@ -27,11 +20,11 @@ namespace metkit::mars::test {
 using ::eckit::BadValue;
 using ::eckit::Value;
 
-//-----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 void assertTypeExpansion(const std::string& name, std::vector<std::string> values,
                          const std::vector<std::string>& expected) {
-    MarsLanguage::get("retrieve").type(name)->expand(values);
+    MarsLanguage::get("retrieve").typeRef(name).expand(values);
     EXPECT_EQUAL(expected, values);
 }
 
@@ -45,8 +38,9 @@ std::string date(long d) {
 
 CASE("Test TypeDate expansions") {
 
-    TypeDate tdate("date", Value());
-    Type& td(tdate);
+    std::string typeName = "date";
+    auto tdate           = std::make_shared<TypeDate>(typeName, MarsLanguage::keyword("date"), Value());
+    Type& td(*tdate);
 
     assertTypeExpansion("date", {"20140506"}, {"20140506"});
     assertTypeExpansion("date", {"2014-05-06"}, {"20140506"});
@@ -87,7 +81,7 @@ CASE("Test TypeDate expansions") {
 }
 
 
-//-----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 }  // namespace metkit::mars::test
 

@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include "eckit/utils/Translator.h"
 
@@ -20,7 +13,10 @@ namespace metkit::mars {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-TypeFloat::TypeFloat(const std::string& name, const eckit::Value& settings) : Type(name, settings) {}
+TypeFloat::TypeFloat(const std::string& type, MarsKeyword keyword, const eckit::Value& settings) :
+    Type(type, keyword, settings) {}
+
+TypeFloat::TypeFloat(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {}
 
 bool TypeFloat::expand(std::string& value, const MarsRequest&) const {
 
@@ -84,11 +80,17 @@ static TypeBuilder<TypeFloat> type("float");
 class TypeToByListFloat : public TypeFloat {
 public:
 
-    TypeToByListFloat(const std::string& name, const eckit::Value& settings) : TypeFloat(name, settings) {
-
-        toByList_ = std::make_unique<TypeToByList<float, float>>(*this, settings);
-        multiple_ = true;
+    TypeToByListFloat(const std::string& type, MarsKeyword key, const eckit::Value& val) : TypeFloat(type, key, val) {
+        toByList_ = std::make_unique<TypeToByList<float, float>>(*this, val);
+        flags_[Multiple] = true;
     }
+    TypeToByListFloat(const std::string& type, MarsKeyword key, MMapFileReader& file) : TypeFloat(type, key, file) {
+        toByList_ = std::make_unique<TypeToByList<float, float>>(*this, file);
+        flags_[Multiple] = true;
+    }
+
+    ~TypeToByListFloat() noexcept override = default;
+
 
 protected:
 

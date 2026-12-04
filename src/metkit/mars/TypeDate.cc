@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include "metkit/mars/TypeDate.h"
 
@@ -19,6 +12,7 @@
 #include "eckit/utils/Tokenizer.h"
 #include "eckit/utils/Translator.h"
 
+#include "metkit/mars/MarsLanguage.h"
 #include "metkit/mars/MarsRequest.h"
 #include "metkit/mars/TypeToByList.h"
 #include "metkit/mars/TypesFactory.h"
@@ -115,15 +109,21 @@ namespace metkit::mars {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-TypeDate::TypeDate(const std::string& name, const eckit::Value& settings) : Type(name, settings) {
+TypeDate::TypeDate(const std::string& type, MarsKeyword key, const eckit::Value& val) : Type(type, key, val) {
 
-    toByList_       = std::make_unique<TypeToByList<eckit::Date, long>>(*this, settings);
-    multiple_       = true;
-    filters_["day"] = &filterByDay;
+    toByList_                              = std::make_unique<TypeToByList<eckit::Date, long>>(*this, val);
+    flags_[Multiple]             = true;
+    filters_[MarsLanguage::keyword("day")] = &filterByDay;
+}
+TypeDate::TypeDate(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {
+
+    toByList_                              = std::make_unique<TypeToByList<eckit::Date, long>>(*this, file);
+    flags_[Multiple]             = true;
+    filters_[MarsLanguage::keyword("day")] = &filterByDay;
 }
 
 void TypeDate::pass2(MarsRequest& request) const {
-    std::vector<std::string> values = request.values(name_, true);
+    std::vector<std::string> values = request.values(id_, true);
     if (values.size() == 1 && values[0] == "-1") {
         Type::expand(values, request);
         request.setValuesTyped(this, values);
@@ -172,7 +172,7 @@ bool TypeDate::expand(std::string& value, const MarsRequest&) const {
 }
 
 void TypeDate::print(std::ostream& out) const {
-    out << "TypeDate[name=" << name_ << "]";
+    out << "TypeDate[name=" << name() << "]";
 }
 
 static TypeBuilder<TypeDate> type("date");

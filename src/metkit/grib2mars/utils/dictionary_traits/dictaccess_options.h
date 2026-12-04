@@ -1,8 +1,5 @@
-/*
- * (C) Copyright 2026- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0.
- */
+// SPDX-FileCopyrightText: 2026- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @file dictaccess_options.h
@@ -90,8 +87,7 @@ inline void appendJsonString(std::string& json, std::string_view key, std::strin
 
 inline bool isBoolKey(std::string_view key) noexcept {
     return key == "saveErrorStack" || key == "printErrorStackToStdErr" || key == "skipSection3" ||
-           key == "tryFixBadInput_ZeroAccumulation" || key == "tryFixBadInput_RemoveStepRangeForStrikeProbability" ||
-           key == "tryFixBadInput_StandardisedAnomalyAsInstant";
+           key == "tryFixBadInput_ZeroAccumulation" || key == "tryFixBadInput_StandardisedAnomalyAsInstant";
 }
 
 inline bool isStringKey(std::string_view key) noexcept {
@@ -118,10 +114,6 @@ inline bool getBoolOrThrow(const Options& opts, std::string_view key) {
 
     if (key == "tryFixBadInput_ZeroAccumulation") {
         return opts.tryFixBadInput_ZeroAccumulation;
-    }
-
-    if (key == "tryFixBadInput_RemoveStepRangeForStrikeProbability") {
-        return opts.tryFixBadInput_RemoveStepRangeForStrikeProbability;
     }
 
     if (key == "tryFixBadInput_StandardisedAnomalyAsInstant") {
@@ -158,8 +150,6 @@ struct DictToJsonTraits<Options> {
             options_detail::appendJsonBool(json, "skipSection3", opts.skipSection3, true);
             options_detail::appendJsonBool(json, "tryFixBadInput_ZeroAccumulation",
                                            opts.tryFixBadInput_ZeroAccumulation, true);
-            options_detail::appendJsonBool(json, "tryFixBadInput_RemoveStepRangeForStrikeProbability",
-                                           opts.tryFixBadInput_RemoveStepRangeForStrikeProbability, true);
             options_detail::appendJsonBool(json, "tryFixBadInput_StandardisedAnomalyAsInstant",
                                            opts.tryFixBadInput_StandardisedAnomalyAsInstant, true);
 

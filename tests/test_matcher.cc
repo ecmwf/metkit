@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 2025- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation
- * nor does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include "eckit/testing/Test.h"
 #include "metkit/mars/MarsRequest.h"
@@ -49,7 +42,7 @@ CASE("match basic") {
     req.setValue("expver", "xxxx");
     req.values("number", {"1", "2"});
     req.setValue("stream", "enfo");
-    req.setValue("step ", "0");  // step is not in the matcher. This should have no effect on matching
+    req.setValue("step", "0");  // step is not in the matcher. This should have no effect on matching
 
     EXPECT_EQUAL(req.count(), 2);
     EXPECT_EQUAL(match_any.match(req), true);

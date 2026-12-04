@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include <iomanip>
 #include <regex>
@@ -20,12 +13,15 @@ namespace metkit::mars {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-TypeTime::TypeTime(const std::string& name, const eckit::Value& settings) : Type(name, settings) {
+TypeTime::TypeTime(const std::string& type, MarsKeyword key, const eckit::Value& settings) : Type(type, key, settings) {
 
     toByList_ = std::make_unique<TypeToByList<eckit::Time, eckit::Time>>(*this, settings);
-    multiple_ = true;
+    flags_[Multiple] = true;
 }
-
+TypeTime::TypeTime(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {
+    toByList_ = std::make_unique<TypeToByList<eckit::Time, eckit::Time>>(*this, file);
+    flags_[Multiple] = true;
+}
 bool TypeTime::expand(std::string& value, const MarsRequest&) const {
 
     eckit::Time time(value);
@@ -46,7 +42,7 @@ bool TypeTime::expand(std::string& value, const MarsRequest&) const {
 }
 
 void TypeTime::print(std::ostream& out) const {
-    out << "TypeTime[name=" << name_ << "]";
+    out << "TypeTime[name=" << name() << "]";
 }
 
 static TypeBuilder<TypeTime> type("time");

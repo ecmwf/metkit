@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 2025- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @file shapeOfTheEarthMatcher.h
@@ -29,6 +22,7 @@
 #include <exception>
 
 // Utils
+#include "eckit/geo/Grid.h"
 #include "metkit/mars2grib/backend/compile-time-registry-engine/common.h"
 #include "metkit/mars2grib/backend/concepts/shape-of-the-earth/shapeOfTheEarthEnum.h"
 #include "metkit/mars2grib/utils/dictionary_traits/dictionary_access_traits.h"
@@ -41,7 +35,8 @@ namespace metkit::mars2grib::backend::concepts_ {
 /// @brief Match the `shapeOfTheEarth` concept variant.
 ///
 /// The concept is active as `ShapeOfTheEarthType::Default` for grid-point
-/// fields. It is inactive for spherical harmonics, identified by `truncation`.
+/// fields. It is inactive for spherical harmonics, identified by the eckit grid type `sh`
+/// of the MARS `grid`.
 ///
 /// @tparam MarsDict_t Type of the MARS input dictionary
 /// @tparam OptDict_t  Type of the options dictionary
@@ -68,8 +63,13 @@ std::size_t shapeOfTheEarthMatcher(const MarsDict_t& mars, const OptDict_t& opt)
             return static_cast<std::size_t>(ShapeOfTheEarthType::Dummy);
         }
 
+        const auto marsGrid = get_or_throw<std::string>(mars, "grid");
+        const auto gridType = std::unique_ptr<const eckit::geo::Grid>(
+                                  eckit::geo::GridFactory::build(eckit::spec::Custom{{"grid", marsGrid}}))
+                                  ->type();
+
         // NOTE: Spherical harmonics is encoded without shape of the earth
-        if (has(mars, "truncation")) {
+        if (gridType == "sh") {
             return compile_time_registry_engine::MISSING;
         }
 

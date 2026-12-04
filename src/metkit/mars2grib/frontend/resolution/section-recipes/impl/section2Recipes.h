@@ -5,6 +5,7 @@
 #pragma once
 
 // All elements needed to used the "dsl" objects to define recipes
+#include "metkit/mars2grib/backend/concepts/cluster/clusterConceptDescriptor.h"
 #include "metkit/mars2grib/backend/sections/resolver/dsl.h"
 #include "metkit/mars2grib/utils/generalUtils.h"
 
@@ -46,18 +47,18 @@ inline const Recipe S2_R20 =
         Select<IterationConcept>
     >();
 
-// Satellite-related products
-inline const Recipe S2_R24 =
-    make_recipe<24,
-        Select<MarsConcept>,
-        Select<SatelliteConcept>
-    >();
-
 // 4DVar model errors
 inline const Recipe S2_R25 =
     make_recipe<25,
         Select<MarsConcept>,
         Select<ModelErrorConcept, ModelErrorType::ComponentIndex>
+    >();
+
+// Cluster scenarios
+inline const Recipe S2_32 =
+    make_recipe<32,
+        Select<MarsConcept>,
+        Select<ClusterConcept>
     >();
 
 // Analysis-related products
@@ -67,20 +68,13 @@ inline const Recipe S2_R36 =
         Select<AnalysisConcept>
     >();
 
-// Brightness temperature satellite products
-inline const Recipe S2_R37A =
+// Brightness temperature ensemble mean (no satellite identification: the channel stays in the local section).
+// Satellite products carry the channel in Section 4 (templates 4.204/4.205) and use local definition 1 or 36.
+inline const Recipe S2_R37 =
     make_recipe<37,
         Select<MarsConcept>,
         Select<AnalysisConcept>,
         Select<BrightnessTemperatureConcept, BrightnessTemperatureType::EnsembleMean>
-    >();
-
-inline const Recipe S2_R37B =
-    make_recipe<37,
-        Select<MarsConcept>,
-        Select<AnalysisConcept>,
-        Select<SatelliteConcept>,
-        Select<BrightnessTemperatureConcept, BrightnessTemperatureType::Default>
     >();
 
 // 4i Analysis-related products
@@ -142,11 +136,10 @@ inline const Recipes Section2Recipes{ 2,
         &S2_R15,
         &S2_R16,
         &S2_R20,
-        &S2_R24,
         &S2_R25,
+        &S2_32,
         &S2_R36,
-        &S2_R37A,
-        &S2_R37B,
+        &S2_R37,
         &S2_R38,
         &S2_R39,
         &S2_R45,

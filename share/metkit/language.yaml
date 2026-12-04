@@ -480,7 +480,9 @@ _field: &_field
       - [ecmf-ifs]
       - [ecmf-aifs]
       - [ecmf-era5]
-      - [ecmf-seas]
+      - [ecmf-era5-land]
+      - [ecmf-seas5]
+      - [ecmf-seas6]
       - [edzw-icon]
       - [cosmo-cosmo]
       - [cmcc-sps]
@@ -534,11 +536,6 @@ _field: &_field
     multiple: true
     type: to-by-list
     by: 1
-    unset:
-      - context:
-          type:
-            op: '!'
-            vals: [me, eme]
 
   obscutoff:
     category: data
@@ -672,6 +669,8 @@ _field: &_field
       - [pl, pressure levels]
       - [fl, flight levels]
       - [hl, height levels]
+      - [hmsl, height above mean sea level]
+      - [rfl, levels of constant reflectivity]
       - [pt, potential temperature]
       - [pv, potential vorticity]
       - [sfc, surf, surface] # sl ??
@@ -760,6 +759,11 @@ _field: &_field
     - [momn, monthly minimum]
     - [momx, monthly maximum]
     - [mosd, monthly standard-deviation]
+    - [7dav, seven days average]
+    - [7dmn, seven days minimum]
+    - [7dmx, seven days maximum]
+    - [7dsd, seven days standard-deviation]
+    - [7dac, seven days accumulation]
     - [daac, daily accumulation]
     - [daav, daily average]
     - [damn, daily minimum]
@@ -1558,8 +1562,8 @@ _postproc: &_postproc
     flatten: false
     type: enum
     values:
-      - [so, second-order, second_order,second order]
-      - [av]
+      - [so, second-order, second_order, 'second order']
+      - [av, archived-value, archived_value]
       - [complex, co]
       - [simple, si]
       - [ccsds]
@@ -1715,6 +1719,8 @@ disseminate:
     flatten: false
     type: any
 
+  _clear_defaults: [date, time, step]
+
 ##############################################################
 
 archive:
@@ -1772,7 +1778,7 @@ archive:
 ##############################################################
 
 retrieve:
-  _aliases: [r, ret, retr]
+  _aliases: [r, ret, retr, verb] # verb is for marsgen tool
 
   <<: *_field
   <<: *_observation

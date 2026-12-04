@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 /// @file   test_param_axis.cc
 /// @author Baudouin Raoult
@@ -27,7 +20,7 @@
 
 namespace metkit::mars::test {
 
-//-----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 static std::ostream& operator<<(std::ostream& out, const std::vector<Param>& params) {
     out << '[';
     const char* sep = "";
@@ -73,7 +66,7 @@ void assertTypeExpansion(const std::string& name, std::vector<std::string> value
     const MarsLanguage& language = MarsLanguage::get("retrieve");
     MarsRequest req;
     ExpansionContext ctx;
-    req.setValuesTyped(language.type(name), values);
+    req.setValuesTyped(&language.typeRef(name), values);
     req = language.expand(req, ctx, false, true);
     EXPECT_EQUAL(expected, req.values(name));
 }
@@ -709,7 +702,7 @@ CASE("table15") {
 
 }  // namespace metkit::mars::test
 
-//-----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 int main(int argc, char** argv) {
     return eckit::testing::run_tests(argc, argv);

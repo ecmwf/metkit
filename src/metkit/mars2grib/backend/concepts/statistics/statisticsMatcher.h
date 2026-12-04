@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 2025- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @file statisticsMatcher.h
@@ -39,11 +32,23 @@
 
 namespace metkit::mars2grib::backend::concepts_ {
 
+namespace {
+
+template <class MarsDict_t>
+bool isTimeRange(const MarsDict_t& mars) {
+    using metkit::mars2grib::utils::dict_traits::get_opt;
+    return get_opt<std::string>(mars, "timespan").value_or("none") != "none";
+}
+
+}  // namespace
+
 ///
 /// @brief Match the `statistics` concept variant.
 ///
 /// The matcher maps known statistical MARS parameter codes onto the appropriate
-/// local `StatisticsType` variant.
+/// local `StatisticsType` variant for the innermost operation. Index products
+/// use the operation of their underlying field; their outer IndexProcessing
+/// window is supplied by the ProductTimeSpec shape.
 ///
 /// @tparam MarsDict_t Type of the MARS input dictionary
 /// @tparam OptDict_t  Type of the options dictionary
@@ -65,19 +70,21 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
     try {
         using metkit::mars2grib::util::param_matcher::matchAny;
         using metkit::mars2grib::util::param_matcher::range;
+        using metkit::mars2grib::utils::dict_traits::get_opt;
         using metkit::mars2grib::utils::dict_traits::get_or_throw;
         using metkit::mars2grib::utils::dict_traits::has;
 
         const auto param = get_or_throw<long>(mars, "param");
 
+        // Anomaly (171xxx, 173xxx) and significance (234xxx) parameters: time means (eefo fcmean/taem/pb)
+        if (matchAny(param, range(171000, 171999), range(173000, 173999), range(234000, 234999))) {
+            return static_cast<std::size_t>(StatisticsType::Average);
+        }
+
         if (matchAny(param, 8, 9, 20, 44, 45, 47, 50, 57, 58, range(142, 147), 169, range(175, 182), 189,
                      range(195, 197), 205, range(208, 213), 228, 239, 240, 3062, 3099, range(162100, 162113),
                      range(222001, 222256), 228021, 228022, 228129, 228130, 228143, 228144, 228216, 228228, 228251,
                      range(231001, 231003), 231005, 231010, 231012, 231057, 231058, range(233000, 233031), 260259)) {
-            return static_cast<std::size_t>(StatisticsType::Accumulation);
-        }
-        // Strike-probability products
-        if (matchAny(param, 131060, 131061, 131062, 131063, 131064, 131085, 131098, 131099)) {
             return static_cast<std::size_t>(StatisticsType::Accumulation);
         }
         if (matchAny(param, range(141101, 141105), 141208, 141209, 141215, 141216, 141220, 141229, 141231, 141232,
@@ -90,10 +97,6 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
                      235339, 235383, 235406, 263024, 263107)) {
             return static_cast<std::size_t>(StatisticsType::Average);
         }
-        // Strike-probability products
-        if (matchAny(param, 131065, 131066, 131067)) {
-            return static_cast<std::size_t>(StatisticsType::Average);
-        }
         if (matchAny(param, 49, 121, 123, 201, range(143101, 143105), 143208, 143209, 143215, 143216, 143220, 143229,
                      143231, 143232, 143233, 143245, 228026, 228028, 228035, 228036, 228222, 228224, 228226, 237013,
                      237041, 237042, 237055, 237077, 237078, 237079, 237080, 237083, 237084, 237087, 237088, 237090,
@@ -102,16 +105,12 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
                      237305, 237309, 237318, 237320, 237321, 237322, 237326, 237406, 265024)) {
             return static_cast<std::size_t>(StatisticsType::Maximum);
         }
-        // Strike-probability products
-        if (matchAny(param, 131071, 131072, 131100)) {
-            return static_cast<std::size_t>(StatisticsType::Maximum);
-        }
         if (matchAny(param, 122, 202, range(144101, 144105), 144208, 144209, 144215, 144216, 144220, 144229, 144231,
                      144232, 144233, 144245, 228027, 228223, 228225, 228227, 238013, 238041, 238042, 238055, 238077,
                      238078, 238079, 238080, 238083, 238084, 238087, 238088, 238090, 238091, 238093, 238094, 238097,
                      238108, 238117, 238131, 238132, 238134, 238137, 238151, 238159, range(238165, 238168), 238203,
                      238207, 238238, 238263, 238287, 238288, 238290, 238292, 238295, 238305, 238309, 238318, 238320,
-                     238322, 238326, 238406, 266024, 131070)) {
+                     238322, 238326, 238406, 266024)) {
             return static_cast<std::size_t>(StatisticsType::Minimum);
         }
         if (matchAny(param, 260320, 260321, 260339, 260683)) {
@@ -140,6 +139,10 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         // Note: In range 4xxxxy the following typeOfStatisticalProduct can be derived from the last digit:
         //       y == 1 -> mean; 2 -> accumulation; 3 -> maximum; 4 -> minimum; 5 -> standard deviation
         //       If the last digit is 0, the param is point-in-time.
+        // Exceptions to the last-digit rule (ecCodes grib2/paramId.chemsplit.def): accumulated deposition mass fluxes
+        if (matchAny(param, 444000, 445000)) {
+            return static_cast<std::size_t>(StatisticsType::Accumulation);
+        }
         if (matchAny(param, range(400000, 499999))) {
             switch (param % 10) {
                 case 0:
@@ -168,8 +171,28 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         //     typeOfStatisticalProcessing is defined for param " + std::to_string(param), Here());
         // }
 
-        if (matchAny(param, 132044, 132045, 132049, 132059, 132144, 132165, 132167, 132201, 132202, 132228)) {
-            return static_cast<std::size_t>(StatisticsType::IndexProcessing);
+        // Probabilities of anomalies over a time window: 2t, skt, msl (eefo, sfc) and temperature (enfo, pl) means,
+        // tp (eefo, sfc) accumulations
+        if (matchAny(param, range(131001, 131005), 131009, 131010)) {
+            return static_cast<std::size_t>(StatisticsType::Average);
+        }
+        if (matchAny(param, range(131006, 131008))) {
+            return static_cast<std::size_t>(StatisticsType::Accumulation);
+        }
+
+        // Index products: the variant is the innermost operation. The ProductTimeSpec
+        // shape supplies the implicit outer IndexProcessing window.
+        if (matchAny(param, 132045, 132165, 132167)) {
+            return static_cast<std::size_t>(StatisticsType::Average);
+        }
+        if (matchAny(param, 132144, 132228)) {
+            return static_cast<std::size_t>(StatisticsType::Accumulation);
+        }
+        if (matchAny(param, 132044, 132049, 132059, 132201, 132216)) {
+            return static_cast<std::size_t>(StatisticsType::Maximum);
+        }
+        if (matchAny(param, 132202)) {
+            return static_cast<std::size_t>(StatisticsType::Minimum);
         }
 
         // event probability standardised anomaly products
@@ -177,10 +200,26 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         //     return static_cast<std::size_t>(StatisticsType::StandardizedAnomaly);
         // }
 
-        // event probability maximum
-        // if (matchAny(param, 131089, 131090, 131091)) {
-        //     return static_cast<std::size_t>(StatisticsType::Maximum);
-        // }
+        // Event probability products with average input
+        if (matchAny(param, 131020, 131021, range(131065, 131067))) {
+            return static_cast<std::size_t>(StatisticsType::Average);
+        }
+
+        // Event probability products with accumulation input
+        if (matchAny(param, range(131060, 131064), 131085, 131098, 131099)) {
+            return static_cast<std::size_t>(StatisticsType::Accumulation);
+        }
+
+        // Event probability products with maximum input
+        if (matchAny(param, range(131070, 131072), 131100) ||
+            (matchAny(param, range(131074, 131081)) && isTimeRange(mars))) {
+            return static_cast<std::size_t>(StatisticsType::Maximum);
+        }
+
+        // Event probability products with minimum input
+        if (matchAny(param, 131073) && isTimeRange(mars)) {
+            return static_cast<std::size_t>(StatisticsType::Minimum);
+        }
 
         return compile_time_registry_engine::MISSING;
     }

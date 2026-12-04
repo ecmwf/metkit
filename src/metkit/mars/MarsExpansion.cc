@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include "metkit/mars/MarsExpansion.h"
 
@@ -28,7 +21,7 @@ std::vector<MarsRequest> MarsExpansion::expand(const std::vector<MarsParsedReque
 
     // Implement inheritence
     for (const auto& request : requests) {
-        auto verb = MarsLanguage::expandVerb(request.verb());
+        auto verb = MarsLanguage::expandVerb(request.verbStr());
         result.emplace_back(MarsLanguage::get(verb).expand(request, ctxForVerb(verb), inherit_, strict_));
     }
 
@@ -40,7 +33,7 @@ std::vector<MarsRequest> MarsExpansion::expand(const std::vector<MarsRequest>& r
     result.reserve(requests.size());
 
     for (const auto& request : requests) {
-        auto verb = MarsLanguage::expandVerb(request.verb());
+        auto verb = MarsLanguage::expandVerb(request.verbStr());
         result.emplace_back(MarsLanguage::get(verb).expand(request, ctxForVerb(verb), inherit_, strict_));
     }
 
@@ -48,7 +41,7 @@ std::vector<MarsRequest> MarsExpansion::expand(const std::vector<MarsRequest>& r
 }
 
 MarsRequest MarsExpansion::expand(const MarsRequest& request) {
-    auto verb = MarsLanguage::expandVerb(request.verb());
+    auto verb = MarsLanguage::expandVerb(request.verbStr());
     return MarsLanguage::get(verb).expand(request, ctxForVerb(verb), inherit_, strict_);
 }
 
@@ -57,7 +50,7 @@ void MarsExpansion::expand(const MarsRequest& request, ExpandCallback& callback)
 }
 
 void MarsExpansion::flatten(const MarsRequest& request, FlattenCallback& callback) {
-    auto verb = MarsLanguage::expandVerb(request.verb());
+    auto verb = MarsLanguage::expandVerb(request.verbStr());
     MarsLanguage::get(verb).flatten(request, callback);
 }
 
