@@ -28,11 +28,13 @@ enum class TypeOfStatisticalProcessing : long {
 //
 // The mappings are constant tables generated at build time from the ecCodes GRIB2 paramId definitions, WMO
 // and ECMWF local (see generate_statistics_mappings.sh): no initialisation, no allocation, safe to call
-// from any thread. A param is known if it is in those definitions (see isKnownParam); for an unknown param,
+// from any thread. A param is known if it is in those definitions (see isKnownParam), except the ECMWF
+// local encoding of GRIB1 params in GRIB2 (discipline 192, e.g. 4): only params that exist in GRIB2 are
+// mapped. For an unknown param,
 // typeOfStatisticalProcessing, paramVariant and paramInstant return nullopt, and isInstant and isStatistical
 // both return false.
 
-// Whether param is in the ecCodes GRIB2 paramId definitions used. A known param is either instantaneous or
+// Whether param is in the ecCodes GRIB2 paramId definitions used, other than with discipline 192. A known param is either instantaneous or
 // statistical: isKnownParam(param) == isInstant(param) || isStatistical(param).
 bool isKnownParam(Param param) noexcept;
 

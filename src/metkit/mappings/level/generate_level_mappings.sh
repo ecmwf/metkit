@@ -10,6 +10,9 @@
 #   marsLevtypeConcept.chemsplit.def               the same, for the chemsplit paramIds (MTG2Switch=2);
 #   paramId.def, paramId.chemsplit.def             the paramId concept, default and chemsplit.
 # Files of one concept must be given in the order ecCodes loads them: ECMWF local before WMO.
+# paramId entries with discipline 192 are skipped: they are the ECMWF local encoding of GRIB1 params in
+# GRIB2 (parameterCategory is the GRIB1 table, parameterNumber the GRIB1 parameter), and only params that
+# exist in GRIB2 are mapped.
 #
 # Re-implements how ecCodes reads a concept: an entry matches if all its conditions hold, the entry with
 # the most conditions wins and, of those, the last one. Keys the evaluated message does not set take
@@ -124,10 +127,18 @@ function fail(message) {
 
 # Record an entry of concept tag, whose conditions are the text between the braces.
 function entry(tag, entryName, body,    n, parts, i, eq, key, value, e, c, triple) {
+    n = split(body, parts, ";")
+    if (tag ~ /^PAR/) {
+        for (i = 1; i <= n; i++) {
+            eq = index(parts[i], "=")
+            if (eq > 0 && trim(substr(parts[i], 1, eq - 1)) == "discipline" && trim(substr(parts[i], eq + 1)) == "192") {
+                return  # a GRIB1 param in GRIB2, see above
+            }
+        }
+    }
     e = ++N[tag]
     NAME[tag, e] = entryName
     c = 0
-    n = split(body, parts, ";")
     for (i = 1; i <= n; i++) {
         eq = index(parts[i], "=")
         if (eq == 0) continue

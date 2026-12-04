@@ -68,7 +68,8 @@ CASE("Index products: statistical, without a TypeOfStatisticalProcessing") {
 }
 
 CASE("Unknown params") {
-    for (const Param param : {Param{-1}, Param{0}, kMaxParam, Param{999999999}}) {
+    // 4 and 210001 are only defined with discipline 192 (GRIB1 params in GRIB2), so they are not mapped.
+    for (const Param param : {Param{-1}, Param{0}, Param{4}, Param{210001}, kMaxParam, Param{999999999}}) {
         EXPECT(!isKnownParam(param));
         EXPECT(typeOfStatisticalProcessing(param) == std::nullopt);
         EXPECT(paramInstant(param) == std::nullopt);

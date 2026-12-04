@@ -140,7 +140,9 @@ enum class TypeOfLevel : std::uint8_t {
 //
 // The mappings are constant tables generated at build time from the ecCodes GRIB2 paramId, typeOfLevel and
 // MARS levtype definitions, WMO and ECMWF local (see generate_level_mappings.sh): no initialisation, no
-// allocation, safe to call from any thread. A param is known if it is in the paramId definitions.
+// allocation, safe to call from any thread. A param is known if it is in the paramId definitions, except the
+// ECMWF local encoding of GRIB1 params in GRIB2 (discipline 192, e.g. 4): only params that exist in GRIB2
+// are mapped.
 //
 // Legal combinations follow ecCodes:
 //   - a param whose definitions set level keys (e.g. 2t, 167: 2 m above ground) has a fixed level: the

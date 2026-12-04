@@ -83,7 +83,8 @@ CASE("Free level: not legal where ecCodes would decode another param") {
 }
 
 CASE("Unknown params") {
-    for (const Param param : {Param{-1}, Param{0}, kMaxParam, Param{999999999}}) {
+    // 4 and 210001 are only defined with discipline 192 (GRIB1 params in GRIB2), so they are not mapped.
+    for (const Param param : {Param{-1}, Param{0}, Param{4}, Param{210001}, kMaxParam, Param{999999999}}) {
         EXPECT(typeOfLevel(param) == std::nullopt);
         EXPECT(level(param) == std::nullopt);
         for (const L levtype : kAllLevtypes) {
@@ -271,6 +272,9 @@ CASE("ecCodes decodes legal combinations as such, and illegal ones as something 
         if (codes_set_long(h.get(), "paramId", param) != CODES_SUCCESS || getLong(h.get(), "paramId") != param) {
             ++notSettable;
             continue;
+        }
+        if (getLong(h.get(), "discipline") == 192) {
+            failure(param, "is encoded with discipline 192 (a GRIB1 param in GRIB2)");
         }
 
         if (legal == 1) {

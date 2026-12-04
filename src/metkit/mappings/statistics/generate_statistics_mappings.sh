@@ -7,6 +7,9 @@
 # Reads ecCodes GRIB2 paramId definition files (e.g. definitions/grib2/paramId.def). Records the
 # typeOfStatisticalProcessing of every paramId (none means instantaneous, Instant) and groups the
 # paramIds whose GRIB2 keys are identical except for typeOfStatisticalProcessing (variants).
+# Entries with discipline 192 are skipped: they are the ECMWF local encoding of GRIB1 params in GRIB2
+# (parameterCategory is the GRIB1 table, parameterNumber the GRIB1 parameter), and only params that exist
+# in GRIB2 are mapped.
 #
 # With a warning:
 #   - paramIds whose typeOfStatisticalProcessing is not one of slot_codes below (e.g. [102,x]) are
@@ -83,6 +86,7 @@ function entry(param, body,    n, parts, i, eq, key, value, keys, nkeys, j, tmp,
             tosp = value
             continue
         }
+        if (key == "discipline" && value == "192") return  # a GRIB1 param in GRIB2, see above
         keys[++nkeys] = key "=" value
     }
     if (!(param in typeOf)) {
