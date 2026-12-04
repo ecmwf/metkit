@@ -21,8 +21,7 @@ namespace {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-static std::array<std::string, 12> months{"jan", "feb", "mar", "apr", "may", "jun",
-                                          "jul", "aug", "sep", "oct", "nov", "dec"};
+std::array<std::string, 12> months{"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"};
 
 std::string month(const std::string& value) {
     if (std::isdigit(value[0])) {
@@ -112,13 +111,13 @@ namespace metkit::mars {
 TypeDate::TypeDate(const std::string& type, MarsKeyword key, const eckit::Value& val) : Type(type, key, val) {
 
     toByList_                              = std::make_unique<TypeToByList<eckit::Date, long>>(*this, val);
-    flags_[Multiple]             = true;
+    flags_[Multiple]                       = true;
     filters_[MarsLanguage::keyword("day")] = &filterByDay;
 }
 TypeDate::TypeDate(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {
 
     toByList_                              = std::make_unique<TypeToByList<eckit::Date, long>>(*this, file);
-    flags_[Multiple]             = true;
+    flags_[Multiple]                       = true;
     filters_[MarsLanguage::keyword("day")] = &filterByDay;
 }
 

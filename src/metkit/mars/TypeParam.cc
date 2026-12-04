@@ -10,6 +10,7 @@
 #include "eckit/thread/AutoLock.h"
 #include "eckit/types/Types.h"
 #include "eckit/utils/StringTools.h"
+#include "eckit/utils/Tokenizer.h"
 
 #include "metkit/config/LibMetkit.h"
 #include "metkit/mars/MMapFileReader.h"
@@ -20,6 +21,8 @@
 #include <fstream>
 #include <limits>
 #include <set>
+#include <sstream>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -33,6 +36,26 @@ namespace {
 
 static eckit::Mutex* local_mutex = 0;
 static pthread_once_t once       = PTHREAD_ONCE_INIT;
+
+/// the paramids as a single value: "id" or, for several paramids, the alternatives "id1|id2|..."
+std::string join(const std::vector<uint32_t>& values) {
+
+    if (values.size() == 1) {
+        return std::to_string(values.front());
+    }
+
+    static const std::string sep = "|";
+    std::ostringstream out;
+    bool first = true;
+    for (const auto& value : values) {
+        if (!first) {
+            out << sep;
+        }
+        out << value;
+        first = false;
+    }
+    return out.str();
+}
 
 class Matcher {
 
@@ -113,18 +136,19 @@ class Rule {
     std::vector<Matcher> matchers_;
 
     std::unordered_set<uint32_t> values_;
-    std::map<std::string, uint32_t> name2paramid_;
+    std::map<std::string, std::vector<uint32_t>> name2paramid_;
     // short param number (no table) -> paramId of the only table holding that number in this context
     std::map<uint32_t, uint32_t> param2paramid_;
 
     static std::unordered_set<uint32_t> defaultValues_;
-    static std::map<std::string, uint32_t> defaultMapping_;
+    static std::map<std::string, std::vector<uint32_t>> defaultMapping_;
 
 public:
 
     static void init();
 
     bool match(const metkit::mars::MarsRequest& request, bool partial = false) const;
+    std::string lookupAlternatives(const std::string& s) const;
     std::string lookup(const std::string& s) const;
 
     Rule(const eckit::Value& matchers, const ParamIdAliases& ids, const std::vector<uint32_t>& values = {},
@@ -140,6 +164,15 @@ public:
         rule.print(out);
         return out;
     }
+
+private:
+
+    /// Registers `first` for each alias, honouring the precedence of the alias position: an alias at an earlier
+    /// position replaces what was registered before, a later one is ignored, at the same position the paramid is added
+    /// to the previous ones if multi-valued params are enabled (see LibMetkit::isMultiParam).
+    static void mapping(const std::vector<std::string>& aliases, uint32_t first,
+                        std::map<std::string, std::vector<uint32_t>>& mapping,
+                        std::map<std::string, size_t>& precedence);
 };
 
 static void initRules() {
@@ -147,7 +180,39 @@ static void initRules() {
 }
 
 std::unordered_set<uint32_t> Rule::defaultValues_{};
-std::map<std::string, uint32_t> Rule::defaultMapping_{};
+std::map<std::string, std::vector<uint32_t>> Rule::defaultMapping_{};
+
+void Rule::mapping(const std::vector<std::string>& aliases, const uint32_t first,
+                   std::map<std::string, std::vector<uint32_t>>& mapping, std::map<std::string, size_t>& precedence) {
+
+    for (size_t j = 0; j < aliases.size(); ++j) {
+        const std::string& v = aliases[j];
+
+        auto it = mapping.find(v);
+        if (it != mapping.end()) {
+            if (j < precedence[v]) {
+                LOG_DEBUG_LIB(LibMetkit) << "Redefinition of param " << v << "='" << first
+                                         << "', overriding previous value of '" << join(it->second) << "' "
+                                         << std::endl;
+            }
+            else {
+                if (precedence[v] < j) {
+                    LOG_DEBUG_LIB(LibMetkit)
+                        << "Redefinition ignored: param " << v << "='" << first << "', keeping previous value of '"
+                        << join(it->second) << "' " << std::endl;
+                }
+                else if (LibMetkit::isMultiParam()) {  // same precedence: keep all the paramids
+                    if (std::find(it->second.begin(), it->second.end(), first) == it->second.end()) {
+                        it->second.insert(it->second.begin(), first);
+                    }
+                }
+                continue;
+            }
+        }
+        precedence[v] = j;
+        mapping[v]    = {first};
+    }
+}
 
 void Rule::setDefault(const eckit::Value& values, const ParamIdAliases& ids) {
 
@@ -168,33 +233,7 @@ void Rule::setDefault(const eckit::Value& values, const ParamIdAliases& ids) {
             continue;
         }
 
-
-        for (size_t j = 0; j < it->second.size(); ++j) {
-            std::string v = it->second.at(j);
-
-            auto defIt = defaultMapping_.find(v);
-            if (defIt != defaultMapping_.end()) {
-
-                if (precedence[v] <= j) {
-
-                    LOG_DEBUG_LIB(LibMetkit) << "Redefinition ignored: param " << v << "='" << first
-                                             << "', keeping previous value of '" << defIt->second << "' " << std::endl;
-                    continue;
-                }
-                else {
-
-                    LOG_DEBUG_LIB(LibMetkit)
-                        << "Redefinition of param " << v << "='" << first << "', overriding previous value of '"
-                        << defIt->second << "' " << std::endl;
-
-                    precedence[v] = j;
-                }
-            }
-            else {
-                precedence[v] = j;
-            }
-            defaultMapping_[v] = paramid;
-        }
+        Rule::mapping(it->second, paramid, defaultMapping_, precedence);
     }
 }
 
@@ -232,36 +271,8 @@ Rule::Rule(const eckit::Value& matchers, const ParamIdAliases& ids, const std::v
             LOG_DEBUG_LIB(LibMetkit) << "No aliases for " << paramid << " " << *this << std::endl;
             continue;
         }
-        const auto& aliases = it->second;
 
-
-        for (size_t j = 0; j < aliases.size(); ++j) {
-            const std::string& v = aliases[j];
-
-            auto nameIt = name2paramid_.find(v);
-            if (nameIt != name2paramid_.end()) {
-
-                if (precedence[v] <= j) {
-
-                    LOG_DEBUG_LIB(LibMetkit)
-                        << "Redefinition ignored: param " << v << "='" << paramid << "', keeping previous value of '"
-                        << nameIt->second << "' " << *this << std::endl;
-                    continue;
-                }
-                else {
-
-                    LOG_DEBUG_LIB(LibMetkit)
-                        << "Redefinition of param " << v << "='" << paramid << "', overriding previous value of '"
-                        << nameIt->second << "' " << *this << std::endl;
-
-                    precedence[v] = j;
-                }
-            }
-            else {
-                precedence[v] = j;
-            }
-            name2paramid_[v] = paramid;
-        }
+        Rule::mapping(it->second, paramid, name2paramid_, precedence);
     }
 }
 
@@ -278,7 +289,13 @@ Rule::Rule(metkit::mars::MMapFileReader& file) {
     uint16_t numMappings = file.read16();
     for (uint16_t i = 0; i < numMappings; ++i) {
         std::string key{file.readString()};
-        name2paramid_.emplace(std::move(key), file.read32());
+        uint8_t numIds = file.read8();
+        std::vector<uint32_t> ids;
+        ids.reserve(numIds);
+        for (uint8_t k = 0; k < numIds; ++k) {
+            ids.push_back(file.read32());
+        }
+        name2paramid_.emplace(std::move(key), std::move(ids));
     }
     uint16_t numBareIds = file.read16();
     for (uint16_t i = 0; i < numBareIds; ++i) {
@@ -294,6 +311,26 @@ bool Rule::match(const metkit::mars::MarsRequest& request, bool partial) const {
         }
     }
     return true;
+}
+
+/// looks up a param given as a list of alternatives, e.g. "228|2t": each alternative is looked up on its own
+std::string Rule::lookupAlternatives(const std::string& s) const {
+    static const eckit::Tokenizer tokenize{"|"};
+
+    std::vector<std::string> vv;
+    tokenize(s, vv);
+
+    if (vv.empty()) {
+        throw eckit::UserError("Cannot match parameter '" + s + "'", Here());
+    }
+
+    std::string out;
+    std::string separator;
+    for (const auto& v : vv) {
+        out += separator + lookup(v);
+        separator = "|";
+    }
+    return out;
 }
 
 std::string Rule::lookup(const std::string& s) const {
@@ -380,7 +417,7 @@ std::string Rule::lookup(const std::string& s) const {
             throw eckit::UserError("Cannot match parameter " + s, Here());
         }
     }
-    return std::to_string(it->second);
+    return join(it->second);
 }
 
 void Rule::write(std::ofstream& out) const {
@@ -394,13 +431,17 @@ void Rule::write(std::ofstream& out) const {
         metkit::mars::write32(out, v);
     }
     metkit::mars::write16(out, name2paramid_.size());
-    for (const auto& [name, id] : name2paramid_) {
+    for (const auto& [name, ids] : name2paramid_) {
         metkit::mars::writeString(out, name);
-        metkit::mars::write32(out, id);
+        metkit::mars::write8(out, ids.size());
+        for (const auto id : ids) {
+            metkit::mars::write32(out, id);
+        }
     }
     metkit::mars::write16(out, param2paramid_.size());
     for (const auto& [number, id] : param2paramid_) {
-        metkit::mars::write16(out, static_cast<uint16_t>(number));  // 16 bits are enough since it is only storing 3 decimal digits
+        metkit::mars::write16(
+            out, static_cast<uint16_t>(number));  // 16 bits are enough since it is only storing 3 decimal digits
         metkit::mars::write32(out, id);
     }
 }
@@ -421,7 +462,7 @@ void Rule::print(std::ostream& out) const {
     out << "],aliases=[";
     sep = "";
     for (const auto& [s, k] : name2paramid_) {
-        out << sep << s << "->" << k;
+        out << sep << s << "->" << join(k);
         sep = ",";
     }
     out << "]";
@@ -500,8 +541,14 @@ void Rule::init() {
                     // read defaultMapping_
                     uint32_t numDefaultMappings = file.read32();
                     for (uint32_t i = 0; i < numDefaultMappings; i++) {
-                        auto key = file.readString();
-                        defaultMapping_.emplace(std::move(key), file.read32());
+                        std::string key{file.readString()};
+                        uint8_t numIds = file.read8();
+                        std::vector<uint32_t> ids;
+                        ids.reserve(numIds);
+                        for (uint8_t k = 0; k < numIds; ++k) {
+                            ids.push_back(file.read32());
+                        }
+                        defaultMapping_.emplace(std::move(key), std::move(ids));
                     }
                     // read rules
                     uint32_t numRules = file.read32();
@@ -685,9 +732,12 @@ void Rule::init() {
                             metkit::mars::write32(file, v);
                         }
                         metkit::mars::write32(file, Rule::defaultMapping_.size());
-                        for (const auto& [name, id] : defaultMapping_) {
+                        for (const auto& [name, ids] : defaultMapping_) {
                             metkit::mars::writeString(file, name);
-                            metkit::mars::write32(file, id);
+                            metkit::mars::write8(file, ids.size());
+                            for (auto v : ids) {
+                                metkit::mars::write32(file, v);
+                            }
                         }
                         metkit::mars::write32(file, rules->size());
                         for (const auto& r : *rules) {
@@ -752,7 +802,7 @@ void TypeParam::pass2(MarsRequest& request) const {
                     for (std::vector<std::string>::iterator j = values.begin(); j != values.end() && !rule; ++j) {
                         std::string& s = (*j);
                         try {
-                            s    = r.lookup(s);
+                            s    = r.lookupAlternatives(s);
                             rule = &r;
                             Log::warning() << "TypeParam: using 'first matching rule' option " << r << std::endl;
                         }
@@ -773,7 +823,7 @@ void TypeParam::pass2(MarsRequest& request) const {
     for (std::vector<std::string>::iterator j = values.begin(); j != values.end(); ++j) {
         std::string& s = (*j);
         try {
-            s = rule->lookup(s);
+            s = rule->lookupAlternatives(s);
         }
         catch (...) {
             Log::error() << *rule << std::endl;

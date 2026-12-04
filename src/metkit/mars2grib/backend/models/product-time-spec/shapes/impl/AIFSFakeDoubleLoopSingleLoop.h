@@ -69,8 +69,8 @@ inline bool match_AIFSFakeDoubleLoopSingleLoop_Shape(const ProductTimeSpecInput&
 
     try {
         const bool isNotIndexStatistics = !input.isIndexStatistics;
-        const bool isAifs     = input.regime == SimulationRegime::AIFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isAifs               = input.regime == SimulationRegime::AIFS;
+        const bool isForecast           = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd" || input.marsStream == "sfdd");
@@ -300,8 +300,8 @@ inline bool check_AIFSFakeDoubleLoopSingleLoop_Shape(
         }
 
         const bool isNotIndexStatistics = !input.isIndexStatistics;
-        const bool isAifs     = input.regime == SimulationRegime::AIFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isAifs               = input.regime == SimulationRegime::AIFS;
+        const bool isForecast           = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd");
