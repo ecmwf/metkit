@@ -6,7 +6,7 @@ resolver = "2"
 members = ["crates/metkit-sys", "crates/metkit"]
 
 [workspace.package]
-version = "1.22.3"
+version = "1.23.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/ecmwf/metkit"
@@ -17,8 +17,8 @@ categories = ["science"]
 
 [workspace.dependencies]
 # Internal
-metkit-sys = { version = "1.22", path = "crates/metkit-sys", default-features = false, features = ["metkit-config"] }
-metkit = { version = "1.22", path = "crates/metkit" }
+metkit-sys = { version = "1.23", path = "crates/metkit-sys", default-features = false, features = ["metkit-config"] }
+metkit = { version = "1.23", path = "crates/metkit" }
 
 # Foundation crates
 eckit-sys = { version = "2.5", default-features = false }
