@@ -247,3 +247,7 @@ platform = "ubuntu-24.04"
 [[trigger-downstream]]
 repo = "ecmwf/fdb"
 ref = "develop"
+
+[[trigger-downstream]]
+repo = "ecmwf/multio"
+ref = "develop"
