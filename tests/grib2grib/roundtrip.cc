@@ -12,6 +12,8 @@
 #include <cstdio>
 #include <cstring>
 #include <ios>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "eckit/config/LocalConfiguration.h"
@@ -198,9 +200,15 @@ class Roundtrip : public eckit::Tool {
                 auto* h2    = reinterpret_cast<codes_handle*>(h->release());
                 auto* kiter = codes_keys_iterator_new(g, CODES_KEYS_ITERATOR_SKIP_READ_ONLY, nullptr);
 
+                // Keys allowed to differ between the original and re-encoded messages
+                static const std::set<std::string> ignore{"tablesVersion"};
+
                 auto diff = false;
                 while (codes_keys_iterator_next(kiter) != 0) {
                     const auto* key = codes_keys_iterator_get_name(kiter);
+                    if (ignore.count(key) != 0) {
+                        continue;
+                    }
 
                     auto err = codes_compare_key(g, h2, key, 0);
                     if (err != CODES_SUCCESS && err != CODES_NOT_IMPLEMENTED /*key doesn't support comparison*/) {
