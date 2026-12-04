@@ -12,7 +12,7 @@ if(NOT MSVC AND NOT "${CMAKE_BUILD_TYPE}" MATCHES "Debug|RelWithDebInfo")
     pybind11_strip(mars2grib_bindings)
 endif()
 
-set(INTERNAL_PATH ${PYMETKIT_STAGING_PYMETKIT_EXPERIMENTAL}/mars2grib/_internal)
+set(INTERNAL_PATH ${PYMETKIT_STAGING_PYMETKIT_ENCODER}/mars2grib/_internal)
 
 set_target_properties(mars2grib_bindings
   PROPERTIES

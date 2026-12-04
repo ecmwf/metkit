@@ -25,7 +25,7 @@ endforeach()
 
 foreach(_rel IN LISTS _pymetkit_mars2grib_py_sources)
     set(_src "${CMAKE_CURRENT_SOURCE_DIR}/${_rel}")
-    set(_dst "${PYMETKIT_STAGING_PYMETKIT_EXPERIMENTAL}/mars2grib/${_rel}")
+    set(_dst "${PYMETKIT_STAGING_PYMETKIT_ENCODER}/mars2grib/${_rel}")
     add_custom_command(
         OUTPUT  "${_dst}"
         COMMAND ${CMAKE_COMMAND} -E copy "${_src}" "${_dst}"

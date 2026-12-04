@@ -10,35 +10,36 @@ logger = logging.getLogger(__name__)
 
 
 class Mars2Grib:
-    """
-    Mars2Grib encoder object
-    """
+    """Encode field values as a GRIB2 message, described by ``mars`` and optionally ``misc`` dictionaries."""
 
     def __init__(self, options: dict | None = None):
-        self._mars2grib = _Mars2Grib() if options is None else Mars2Grib(options)
+        self._mars2grib = _Mars2Grib() if options is None else _Mars2Grib(options)
 
-    @overload
-    def encode(self, values: list[float], mars: MarsRequest, misc: MarsRequest | None = None) -> bytes: ...
     @overload
     def encode(self, values: list[float], mars: dict[Any, Any], misc: dict[Any, Any] | None = None) -> bytes: ...
 
     def encode(self, values: list[float], mars, misc=None) -> bytes:
-        """
-                Encode values, described by mars and (optionally) misc dictionaries, as a GRIB2 message
+        """Encode values as a GRIB2 message, described by *mars* and optionally *misc*.
 
-                Note:
-                -----
-                If you plan to encode the output of Mars2Mars, call its convert method with a typed
-                python dictionary, as the types are internally needed. Hand the result of that operation
-                to this encode method (it currently doesn't support MarsRequests).
-        :param values: Values to encode
-                :type values: list[float]
-                :param mars: Mars keys describing the values
-                :type mars: dict
-                :param misc: Miscellaneous (non-mars) keys describing the values, may be empty
-                :type misc: dict
-                :return: Encoded GRIB2 message as bytes object
-                :rtype: bytes
+        Parameters
+        ----------
+        values:
+            Values to encode.
+        mars:
+            Mars keys describing the values.
+        misc:
+            Miscellaneous (non-mars) keys describing the values. Optional, defaults to empty.
+
+        Returns
+        -------
+        bytes
+            Encoded GRIB2 message.
+
+        Notes
+        -----
+        To encode the output of ``Mars2Mars``, call its ``convert`` method with a typed
+        python dictionary, as the types are needed internally, and hand the result to
+        this method (it does not support ``MarsRequest``).
         """
         if isinstance(mars, MarsRequest) and (isinstance(misc, MarsRequest) or misc is None):
             # mars_internal = mars._internal
