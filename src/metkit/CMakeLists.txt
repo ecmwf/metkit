@@ -158,7 +158,7 @@ if ( HAVE_GRIB )
 
     set( grib_libs eccodes )
 
-    include( mappings/statistics/statistics_mappings.cmake )
+    include( mappings/mappings.cmake )
 
 endif ()
 

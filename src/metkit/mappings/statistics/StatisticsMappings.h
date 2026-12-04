@@ -5,10 +5,10 @@
 
 #include <optional>
 
+#include "metkit/mappings/Param.h"
+
 namespace metkit::mappings {
 
-
-using Param = long;
 
 enum class TypeOfStatisticalProcessing : long {
     Average           = 0,

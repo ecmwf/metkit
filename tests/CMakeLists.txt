@@ -72,6 +72,14 @@ ecbuild_add_test( TARGET       metkit_test_statistics_mappings
                   NO_AS_NEEDED
                   LIBS         metkit)
 
+ecbuild_add_test( TARGET       metkit_test_level_mappings
+                  CONDITION    HAVE_GRIB
+                  SOURCES      test_level_mappings.cc
+                  INCLUDES     "${ECKIT_INCLUDE_DIRS}" "${ECCODES_INCLUDE_DIRS}"
+                  ENVIRONMENT  "${metkit_env}"
+                  NO_AS_NEEDED
+                  LIBS         metkit)
+
 foreach( test
         c_api
         context
