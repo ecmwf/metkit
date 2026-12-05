@@ -1,14 +1,7 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
-/// @file   test_integer_day.cc
+/// @file   test_integer_range.cc
 /// @author Metin Cakircali
 /// @date   March 2025
 
@@ -18,6 +11,7 @@
 #include "eckit/testing/Test.h"
 #include "eckit/value/Value.h"
 
+#include "metkit/mars/MarsLanguage.h"
 #include "metkit/mars/MarsRequest.h"
 #include "metkit/mars/TypeInteger.h"
 
@@ -30,10 +24,11 @@ using ::eckit::ValueMap;
 
 CASE("Test TypeInteger expansion range=[1,100]") {
 
+    std::string typeName = "integer";
     ValueMap settings;
     settings["range"] = ValueList{1, 100};
-    TypeInteger type("day", settings);
-    Type& tday = type;
+    auto type         = std::make_shared<TypeInteger>(typeName, MarsLanguage::keyword("day"), settings);
+    Type& tday        = *type;
 
     // in range
 
@@ -58,11 +53,12 @@ CASE("Test TypeInteger expansion range=[1,100]") {
 //----------------------------------------------------------------------------------------------------------------------
 
 CASE("Test TypeInteger expansion range=[1,1]") {
+    std::string typeName = "integer";
 
     ValueMap settings;
     settings["range"] = ValueList{1, 1};
-    TypeInteger type("day", settings);
-    Type& tday = type;
+    auto type         = std::make_shared<TypeInteger>(typeName, MarsLanguage::keyword("day"), settings);
+    Type& tday        = *type;
 
     {
         std::string value = "1";
@@ -79,11 +75,12 @@ CASE("Test TypeInteger expansion range=[1,1]") {
 //----------------------------------------------------------------------------------------------------------------------
 
 CASE("Test TypeInteger day expansion range=[-1,1]") {
+    std::string typeName = "integer";
 
     ValueMap settings;
     settings["range"] = ValueList{-1, 1};
-    TypeInteger type("day", settings);
-    Type& tday = type;
+    auto type         = std::make_shared<TypeInteger>(typeName, MarsLanguage::keyword("day"), settings);
+    Type& tday        = *type;
 
     {
         std::string value = "-2";

@@ -1,8 +1,5 @@
-/*
- * (C) Copyright 2026- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0.
- */
+// SPDX-FileCopyrightText: 2026- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @file readOptionsFromInitializerList.h
@@ -71,11 +68,6 @@ inline void applyOption(metkit::grib2mars::Options& opts, std::string_view key, 
 
     if (key == "tryFixBadInput_ZeroAccumulation") {
         opts.tryFixBadInput_ZeroAccumulation = readBool(key, value);
-        return;
-    }
-
-    if (key == "tryFixBadInput_RemoveStepRangeForStrikeProbability") {
-        opts.tryFixBadInput_RemoveStepRangeForStrikeProbability = readBool(key, value);
         return;
     }
 

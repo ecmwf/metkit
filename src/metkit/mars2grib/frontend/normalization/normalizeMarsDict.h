@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 2025- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 ///
 /// @file normalization.h
@@ -75,7 +68,7 @@ bool fixMarsGrid(MarsDict_t& mars) {
 ///
 /// @brief Conditionally sanitizes a dictionary by running a suite of atomic key checks.
 ///
-/// This function iterates through specific keys (truncation, grid, etc.) and
+/// This function iterates through specific keys (grid, etc.) and
 /// applies the normalization rules defined in the @ref per_key directory.
 ///
 /// @tparam MiscDict_t Type of the dictionary to be sanitized

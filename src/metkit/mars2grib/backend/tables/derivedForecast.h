@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 2025- ECMWF and individual contributors.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 #pragma once
 
 #include <string>
@@ -49,6 +42,7 @@ enum class DerivedForecast : long {
     MinimumAllMembers            = 8,
     MaximumAllMembers            = 9,
     VarianceAllMembers           = 10,
+    ClusterRepresentativeMember  = 192,  // Note: ECMWF Local use entry
     Missing                      = 255
 };
 
@@ -89,6 +83,8 @@ inline std::string enum2name_DerivedForecast_or_throw(DerivedForecast value) {
             return "maximum-all-members";
         case DerivedForecast::VarianceAllMembers:
             return "variance-all-members";
+        case DerivedForecast::ClusterRepresentativeMember:
+            return "cluster-representative-member";
         case DerivedForecast::Missing:
             return "missing";
         default:
@@ -177,6 +173,8 @@ inline DerivedForecast long2enum_DerivedForecast_or_throw(long value) {
             return DerivedForecast::MaximumAllMembers;
         case 10:
             return DerivedForecast::VarianceAllMembers;
+        case 192:
+            return DerivedForecast::ClusterRepresentativeMember;
         case 255:
             return DerivedForecast::Missing;
         default:

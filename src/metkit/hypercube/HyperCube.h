@@ -1,19 +1,11 @@
-/*
- * (C) Copyright 2017- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 2017- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 /// @author Baudouin Raoult
 /// @date   Aug 2017
 
 
-#ifndef metkit_HyperCube_H
-#define metkit_HyperCube_H
+#pragma once
 
 #include <iosfwd>
 #include <map>
@@ -23,11 +15,11 @@
 #include "eckit/utils/HyperCube.h"
 
 #include "metkit/config/LibMetkit.h"
+#include "metkit/mars/MarsKeyword.h"
 #include "metkit/mars/MarsRequest.h"
 
 
-namespace metkit {
-namespace hypercube {
+namespace metkit::hypercube {
 
 class Axis;
 
@@ -82,9 +74,9 @@ protected:
 
 private:
 
-    std::string verb_;
+    mars::MarsVerb verb_;
     std::vector<Axis*> axes_;
-    std::map<std::string, Axis*> axesByName_;
+    std::map<mars::MarsKeyword, Axis*> axesByName_;
     std::vector<bool> set_;
     eckit::HyperCube cube_;
     size_t count_;
@@ -98,8 +90,4 @@ private:
     }
 };
 
-}  // namespace hypercube
-}  // namespace metkit
-
-
-#endif
+}  // namespace metkit::hypercube

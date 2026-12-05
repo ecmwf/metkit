@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation
- * nor does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 /// @file   test_filter.cc
 /// @date   Apr 2025
@@ -34,7 +27,7 @@ namespace {
 using ExpectedVals = std::map<std::string, std::vector<std::string>>;
 }
 
-//-----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 void filter(MarsRequest& r, const MarsRequest& f, const ExpectedVals& expected, const std::vector<long> dates) {
 
@@ -145,7 +138,7 @@ CASE("day") {
     filter(text, filter_text, expected, {20250301, 20250303, 20250305});
 }
 
-//-----------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 }  // namespace metkit::mars::test
 

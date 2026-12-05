@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include <algorithm>
 #include <string>
@@ -36,7 +29,7 @@ class OdbToRequestTool : public MetkitTool {
 public:
 
     OdbToRequestTool(int argc, char** argv) : MetkitTool(argc, argv) {
-        options_.push_back(new SimpleOption<std::string>("verb", "Verb in the request, default = retrieve"));
+        options_.push_back(new SimpleOption<std::string>("verb", "MarsVerb in the request, default = retrieve"));
         options_.push_back(
             new SimpleOption<std::string>("database", "add database keyword to requests, default = none"));
         options_.push_back(new SimpleOption<std::string>("source", "add source keyword to requests, default = none"));

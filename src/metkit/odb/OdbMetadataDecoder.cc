@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include "metkit/odb/OdbMetadataDecoder.h"
 
@@ -76,14 +69,14 @@ void OdbMetadataDecoder::visit(const std::string& columnName, const std::set<T>&
 
     auto mapitr = OdbColumnNameMapping::instance().table().find(columnName);
     ASSERT(mapitr != OdbColumnNameMapping::instance().table().end());
-    std::string keyword         = eckit::StringTools::lower(mapitr->second);
-    const metkit::mars::Type* t = language.type(keyword);
+    std::string keyword = eckit::StringTools::lower(mapitr->second);
+    auto& t             = language.typeRef(keyword);
 
     ASSERT(options_.valueRepresentation == eckit::message::ValueRepresentation::String);
 
     for (auto val : vals) {
         std::string stringVal = eckit::Translator<T, std::string>()(val);
-        std::string tidyVal   = t->tidy(stringVal);
+        std::string tidyVal   = t.tidy(stringVal);
         if (stringVal == tidyVal)  // if t->tidy had no effect, set the original value
             gather_.setValue(keyword, val);
         else

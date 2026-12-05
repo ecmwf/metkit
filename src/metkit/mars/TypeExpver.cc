@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 #include <iomanip>
 
@@ -16,12 +9,12 @@
 #include "metkit/mars/TypeExpver.h"
 #include "metkit/mars/TypesFactory.h"
 
-namespace metkit {
-namespace mars {
+namespace metkit::mars {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-TypeExpver::TypeExpver(const std::string& name, const eckit::Value& settings) : Type(name, settings) {}
+TypeExpver::TypeExpver(const std::string& type, MarsKeyword key, const eckit::Value& value) : Type(type, key, value) {}
+TypeExpver::TypeExpver(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {}
 
 bool TypeExpver::expand(std::string& value, const MarsRequest&) const {
 
@@ -39,11 +32,10 @@ bool TypeExpver::expand(std::string& value, const MarsRequest&) const {
 }
 
 void TypeExpver::print(std::ostream& out) const {
-    out << "TypeExpver[name=" << name_ << "]";
+    out << "TypeExpver[name=" << name() << "]";
 }
 
 static TypeBuilder<TypeExpver> type("expver");
 
 //----------------------------------------------------------------------------------------------------------------------
-}  // namespace mars
-}  // namespace metkit
+}  // namespace metkit::mars
