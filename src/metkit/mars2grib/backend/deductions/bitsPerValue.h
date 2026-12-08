@@ -99,8 +99,7 @@ namespace details {
 /// - `paramId == 248` (Cloud cover)
 /// → 8 bits
 ///
-/// - `paramId == 141` (backward compatibility),
-/// `paramId == 228141` (Snow depth),
+/// - `paramId == 228141` (Snow depth),
 /// `paramId == 244` (Forecast surface roughness)
 /// → 24 bits
 ///
@@ -137,7 +136,6 @@ inline long lookup_bitsPerValueGridded_default(long paramId, std::string prefix,
 
     // Parameter IDs (hard-coded)
     constexpr long CLOUD_COVER                      = 248;
-    constexpr long SNOW_DEPTH_BACKWARD_COMPAT       = 141;
     constexpr long SNOW_DEPTH                       = 228141;
     constexpr long FORECAST_SURFACE_ROUGHNESS       = 244;
     constexpr long CLOUD_LIQUID_WATER_CONTENT       = 246;
@@ -152,7 +150,7 @@ inline long lookup_bitsPerValueGridded_default(long paramId, std::string prefix,
     else if (paramId == WAVE_SPECTRA) {
         return 9;
     }
-    else if (paramId == SNOW_DEPTH_BACKWARD_COMPAT || paramId == SNOW_DEPTH || paramId == FORECAST_SURFACE_ROUGHNESS) {
+    else if (paramId == SNOW_DEPTH || paramId == FORECAST_SURFACE_ROUGHNESS) {
         return 24;
     }
     else if (paramId == CLOUD_LIQUID_WATER_CONTENT && prefix == "pl") {
