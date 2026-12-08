@@ -106,7 +106,7 @@ CASE("bitsPerValue=24 (default for 210001 to 227999 range)") {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
     auto customMars = mars;
-    customMars.set("param", 210186);  // UV visible albedo for direct radiation
+    customMars.set("param", 210201);  // UV visible albedo for direct radiation, isotropic component
     customMars.set("levtype", "sfc");
     customMars.remove("levelist");
 
