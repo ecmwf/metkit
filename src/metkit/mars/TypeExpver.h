@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 /// @file   TypeExpver.h
 /// @author Baudouin Raoult
@@ -24,8 +17,8 @@ namespace metkit::mars {
 class TypeExpver : public Type {
 public:  // methods
 
-    TypeExpver(const std::string& name, const eckit::Value& settings);
-
+    TypeExpver(const std::string& type, MarsKeyword key, const eckit::Value& val);
+    TypeExpver(const std::string& type, MarsKeyword key, MMapFileReader& file);
     ~TypeExpver() noexcept override = default;
 
     bool expand(std::string& value, const MarsRequest& request) const override;

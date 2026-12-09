@@ -1,10 +1,5 @@
-# (C) Copyright 2025- ECMWF.
-#
-# This software is licensed under the terms of the Apache Licence Version 2.0
-# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
-# In applying this licence, ECMWF does not waive the privileges and immunities
-# granted to it by virtue of its status as an intergovernmental organisation
-# nor does it submit to any jurisdiction.
+# SPDX-FileCopyrightText: 2025- European Centre for Medium-Range Weather Forecasts (ECMWF)
+# SPDX-License-Identifier: Apache-2.0
 
 # Create the pytest-tmp folder for encompassing the different scenarios
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/pytest-tmp")
@@ -21,7 +16,7 @@ function(add_pymetkit_test scenario test)
     set(_env
         "PYTHONPATH=${CMAKE_BINARY_DIR}/pymetkit-python-package-staging:$ENV{PYTHONPATH}"
         # prevent findlibs in pymetkit from picking up any globally installed metkit
-        "METKIT_DIR=${CMAKE_BINARY_DIR}"
+        "METKIT_DIR=$<TARGET_FILE_DIR:metkit>/.."
         "FINDLIBS_DISABLE_PACKAGE=yes"
         # metkit_env provides METKIT_HOME and ECCODES_DEFINITION_PATH for expansion
         ${metkit_env}
@@ -50,8 +45,13 @@ foreach(test_file ${test_files})
     add_pymetkit_test("pymetkit" ${test_file})
 endforeach()
 
+# Every python snippet in these pages is executed via the sybil conftest in docs/pymetkit.
+# legacy.rst is excluded: its snippets are intentionally invalid (legacy call syntax,
+# sentinel semantics) and serve as illustration only.
 set(doc_test_files
     ../../docs/pymetkit/examples.rst
+    ../../docs/pymetkit/index.rst
+    ../../docs/pymetkit/paramdb.rst
 )
 
 foreach(test_file ${doc_test_files})
@@ -71,11 +71,14 @@ endif()
 
 if( HAVE_MARS2GRIB AND HAVE_PYTHON_METKIT_INTERFACE )
     set(test_files_mars2grib
-        experimental/mars2grib/test_mars2grib_api.py
+        encoder/mars2grib/test_mars2grib_api.py
     )
     foreach(test_file ${test_files_mars2grib})
-        add_pymetkit_test("pymetkit_experimental_mars2grib" ${test_file})
+        add_pymetkit_test("pymetkit_encoder_mars2grib" ${test_file})
     endforeach()
+
+    # The encoder example imports the staged pymetkit.encoder.mars2grib module.
+    add_pymetkit_test("pymetkit_doc" ../../docs/pymetkit/encoder.rst)
 endif()
 
 

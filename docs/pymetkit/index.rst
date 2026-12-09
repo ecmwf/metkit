@@ -15,7 +15,7 @@ scripts and notebooks.
 
 It exposes the MARS request model as Pythonic objects built on a
 `pybind11 <https://github.com/pybind/pybind11>`__ extension module that binds the
-``metkit`` C++ library directly. The interface is organized in three layers:
+``metkit`` C++ library directly. The interface is organized in layers:
 
 - :doc:`api` — the Pythonic layer: :class:`~pymetkit.MarsRequest`
   (a verb plus a :data:`~pymetkit.MarsSelection`),
@@ -27,6 +27,7 @@ It exposes the MARS request model as Pythonic objects built on a
   low-level symbols. Internal; not part of the public API.
 - :doc:`bindings` — the compiled ``pymetkit_bindings`` module that binds
   ``metkit::mars::MarsRequest`` and ``metkit::mars::MarsExpansion``.
+- :doc:`encoder` — the GRIB encoding step: :class:`~pymetkit.encoder.mars2grib.Mars2Grib`.
 
 .. note::
 
@@ -41,6 +42,7 @@ It exposes the MARS request model as Pythonic objects built on a
    installation
    examples
    api
+   encoder
 
 .. toctree::
    :maxdepth: 2

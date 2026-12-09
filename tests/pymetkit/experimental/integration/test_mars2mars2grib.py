@@ -2,7 +2,7 @@ import pytest
 import logging
 
 from pymetkit.experimental.mars2mars import Mars2Mars
-from pymetkit.experimental.mars2grib import Mars2Grib
+from pymetkit.encoder.mars2grib import Mars2Grib
 from pymetkit.pymetkit_type import MarsRequest
 
 logger = logging.getLogger(__name__)
@@ -36,7 +36,7 @@ def test_typed_dict_mars2mars_then_mars2grib():
 
     encoder = Mars2Grib()
 
-    vals = [237.15] * 200
+    vals = [237.15] * 213988
     return_bytes = encoder.encode(vals, request, misc)
 
     assert return_bytes
@@ -71,6 +71,6 @@ def test_mars_request_mars2mars_then_mars2grib():
 
     encoder = Mars2Grib()
 
-    vals = [237.15] * 200
+    vals = [237.15] * 213988
     with pytest.raises(RuntimeError, match="type"):
         encoder.encode(vals, request)

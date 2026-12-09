@@ -1,12 +1,5 @@
-/*
- * (C) Copyright 1996- ECMWF.
- *
- * This software is licensed under the terms of the Apache Licence Version 2.0
- * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
- * In applying this licence, ECMWF does not waive the privileges and immunities
- * granted to it by virtue of its status as an intergovernmental organisation nor
- * does it submit to any jurisdiction.
- */
+// SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+// SPDX-License-Identifier: Apache-2.0
 
 /// @file   TypeToByList.h
 /// @author Emanuele Danovaro
@@ -18,6 +11,7 @@
 #include "eckit/utils/StringTools.h"
 #include "eckit/utils/Translator.h"
 
+#include "metkit/mars/MMapFileReader.h"
 #include "metkit/mars/Type.h"
 
 namespace metkit::mars {
@@ -29,14 +23,17 @@ class TypeToByList : public ITypeToByList {
 private:  // members
 
     const Type& type_;
-    const std::string by_;
+    std::string by_;
 
 public:  // methods
 
     TypeToByList(const Type& type, const eckit::Value& settings) :
         type_(type), by_(settings.contains("by") ? settings["by"] : "1") {}
+    TypeToByList(const Type& type, MMapFileReader& file) : type_(type) { by_ = file.readString(); }
 
     virtual ~TypeToByList() = default;
+
+    void write(std::ofstream& file) const override { writeString(file, by_); }
 
     void expandRanges(std::vector<std::string>& values, const MarsRequest& request) const override {
 
