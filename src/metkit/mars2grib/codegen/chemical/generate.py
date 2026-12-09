@@ -60,7 +60,7 @@ def generateM2M():
     # {(stream, old_paramId): {levtype: mapping}}, where an empty levtype is the default for any other levtype
     mappings = defaultdict(dict)
     with open(MAPPINGS_PATH, 'r') as f:
-        reader = csv.DictReader(f, delimiter=';')
+        reader = csv.DictReader(f, delimiter=',')
         for row in reader:
             stream = row['stream']
             levtype = row['levtype']
@@ -121,7 +121,7 @@ def generateM2G():
     data = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
 
     with open(MAPPINGS_PATH, 'r') as f:
-        reader = csv.DictReader(f, delimiter=';')
+        reader = csv.DictReader(f, delimiter=',')
         for row in reader:
             compositionConceptType = row['compositionConceptType']
             paramId = int(row['new_paramId'])
