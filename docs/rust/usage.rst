@@ -15,7 +15,7 @@ filter of ``RUST_LOG=metkit=debug`` switches on its debug channel.
 A program that retrieves data through the MARS client protocol also sets the
 client metadata sent with every request:
 
-.. literalinclude:: ../../rust/crates/metkit/examples/hermes.rs
+.. literalinclude:: ../../rust/crates/metkit/examples/retrieve.rs
    :language: rust
    :start-after: // [init]
    :end-before: // [end init]
@@ -54,7 +54,9 @@ A new request is ``MarsRequest<Raw>``, the state that can be edited:
 Reading works in either state. ``get`` returns the value of a key that has
 exactly one and fails with ``eckit::UserError`` when the key has several;
 ``values`` returns all of them. ``params`` lists the keywords and ``count``
-is the number of fields the request describes. ``Display`` prints the same
+is the number of fields the request describes, one per combination of the
+values it holds, so it is meaningful once the request is expanded.
+``Display`` prints the same
 text as the C++ ``dump``; ``to_json`` prints the parameters as a JSON object
 without the verb:
 
@@ -70,7 +72,7 @@ Expansion
 ``expand`` runs the MARS language over the request: aliases become
 canonical values (``t`` becomes ``130``), relative dates are resolved, ranges
 such as ``0/to/12/by/6`` are enumerated and keywords are reordered into the
-language's axis order.
+order the language defines.
 
 .. literalinclude:: ../../rust/crates/metkit/examples/requests.rs
    :language: rust
@@ -78,7 +80,7 @@ language's axis order.
    :end-before: // [end expand]
    :dedent:
 
-``expand`` takes two flags:
+``expand`` takes the two flags of the C++ ``MarsExpansion``:
 
 ``inherit``
    When set, keywords the request does not mention are filled with the
@@ -96,8 +98,8 @@ Matching a value against the language is exact by default. With the
 environment variable ``METKIT_LANGUAGE_STRICT_MODE=false`` a value also
 matches an entry it abbreviates.
 
-Parsing MARS Text
------------------
+Parsing Requests
+----------------
 
 ``metkit::parse`` reads text holding one or more requests, expands each and
 returns ``ParsedRequests<Expanded>``:
@@ -126,9 +128,9 @@ Trusted Input
 
 Text that is canonical already, for example a request a server produced, can
 skip expansion with ``from_trusted``. It is parsed and tagged ``Expanded``
-without a check; a value that is not canonical is detected only when the
-request is used. ``set_trusted`` edits an expanded request in
-place under the same contract:
+without a check, so a value that is not canonical goes through to whatever
+consumes the request. ``set_trusted`` edits an expanded request in place
+under the same contract:
 
 .. literalinclude:: ../../rust/crates/metkit/examples/requests.rs
    :language: rust
@@ -148,7 +150,7 @@ The checked way to edit an expanded request is to re-tag it as raw with
 HyperCube
 ---------
 
-``HyperCube`` is built from an expanded request and enumerates the fields
+A ``HyperCube`` is built from an expanded request and enumerates the fields
 the request describes, one cell per combination of values, keeping track of
 which cells have been seen. ``clear`` marks a cell and returns whether it was
 still vacant; ``field_ordinal`` gives the position of a field in the
@@ -166,7 +168,7 @@ state, since a request built from a GRIB message is ``Raw``.
 GRIB Keys
 ---------
 
-``CodesHandle`` holds one GRIB message in ecCodes and needs the ``grib``
+A ``CodesHandle`` holds one GRIB message in ecCodes and needs the ``grib``
 feature, on by default. A handle comes from a file (``from_file``,
 ``from_file_at_offset``), from bytes (``from_message``, which copies them) or
 from an ecCodes sample (``from_sample``). ``get`` returns ``String``, ``i64``, ``f64``, ``Vec<f64>`` or ``Vec<i64>``;
@@ -215,22 +217,24 @@ A decoded request is ``Raw``, since the wire carries no record of expansion:
    :end-before: // [end stream]
    :dedent:
 
-MARS Retrieval
---------------
+Retrieving from MARS
+--------------------
 
-``MarsRequestHandle`` is an ``eckit::DataHandle`` that sends an expanded
-request to a MARS server and reads the fields back. Opening it sends the
-request and returns once the server has answered with the size of the data
-it will send:
+A ``MarsRequestHandle`` is an ``eckit::DataHandle`` that sends an expanded
+request to a MARS server and reads the fields back. The database
+configuration passed to ``new`` names the server and the protocol used to
+talk to it, as in the configuration of the MARS client. Opening the handle
+sends the request and returns once the server has answered with the size of
+the data it will send:
 
-.. literalinclude:: ../../rust/crates/metkit/examples/hermes.rs
+.. literalinclude:: ../../rust/crates/metkit/examples/retrieve.rs
    :language: rust
-   :start-after: // [hermes]
-   :end-before: // [end hermes]
+   :start-after: // [retrieve]
+   :end-before: // [end retrieve]
 
 ``eckit::MessageReader`` iterates the fields of the open handle.
 ``MarsRequestHandle`` converts into ``eckit::DataHandle<Closed>``. The
-``hermes`` example takes the path of a database configuration and needs a
+``retrieve`` example takes the path of a database configuration and needs a
 reachable server.
 
 Errors

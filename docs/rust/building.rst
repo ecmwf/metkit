@@ -13,8 +13,8 @@ download ecbuild and the releases matching the crate versions. When the crate
 comes from a checkout of the metkit repository, as a path or git dependency,
 the C++ sources of that checkout are compiled instead.
 
-To link an installed metkit, 1.18.1 or later, switch both crates to the
-``system`` feature and point CMake at the installations with
+To link an installed metkit, switch both crates to the ``system`` feature
+and point CMake at the installations with
 ``METKIT_DIR``, ``ECKIT_DIR`` and ``ECCODES_DIR`` or ``CMAKE_PREFIX_PATH``:
 
 .. code-block:: bash
@@ -25,7 +25,8 @@ To link an installed metkit, 1.18.1 or later, switch both crates to the
 
 Use ``system`` when the program must share one installation with other
 software, for example on the HPC or in a bundle build and ``vendored`` for a
-self-contained build.
+self-contained build. The build script accepts an installed metkit of
+1.18.1 or later.
 
 Running the Examples
 --------------------
@@ -50,9 +51,18 @@ the files, expansion fails.
 Cargo Features
 --------------
 
-Besides ``vendored`` and ``system``, the ``metkit`` crate has ``grib`` and
-``bufr``, both on by default. ``grib`` adds ``CodesHandle`` and GRIB
-decoding; ``bufr`` adds BUFR decoding.
+Besides ``vendored`` and ``system``, the ``metkit`` crate has two features
+of its own, both on by default:
+
+``grib``
+   Reading GRIB messages: the keys of a message through ``CodesHandle``, a
+   request built from a message's metadata and GRIB messages found by
+   ``eckit::MessageReader``. Switch it off for a program that only handles
+   requests.
+
+``bufr``
+   BUFR decoding in the C++ library. The ``metkit`` crate has no type of its
+   own for it.
 
 ``metkit-sys`` exposes the CMake options of metkit as features, so a vendored
 build can be configured from ``Cargo.toml``. A feature switches on the

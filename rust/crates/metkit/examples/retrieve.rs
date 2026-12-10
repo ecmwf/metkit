@@ -2,7 +2,7 @@ use std::io::Read;
 
 use metkit::{Expanded, MarsRequest, MarsRequestHandle};
 
-// [hermes]
+// [retrieve]
 fn retrieve(request: &MarsRequest<Expanded>, database: &eckit::Config) -> metkit::Result<Vec<u8>> {
     let (mut reading, estimated_length) =
         MarsRequestHandle::new(request, database)?.open_for_read()?;
@@ -13,7 +13,7 @@ fn retrieve(request: &MarsRequest<Expanded>, database: &eckit::Config) -> metkit
         .map_err(|e| metkit::Error::Other(e.to_string()))?;
     Ok(data)
 }
-// [end hermes]
+// [end retrieve]
 
 fn main() -> metkit::Result<()> {
     // [init]
@@ -22,7 +22,7 @@ fn main() -> metkit::Result<()> {
     // [end init]
 
     let Some(config_path) = std::env::args().nth(1) else {
-        println!("usage: hermes <database.yaml>");
+        println!("usage: retrieve <database.yaml>");
         return Ok(());
     };
     let database = eckit::Config::from_path(&config_path)?;

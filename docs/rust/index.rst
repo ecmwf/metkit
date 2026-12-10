@@ -5,14 +5,21 @@ Rust Interface
 
 :Version: |version|
 
-The Rust interface lives in the ``rust/`` directory of the metkit repository
-and calls the metkit C++ library. This chapter is for developers writing
+metkit is the library behind MARS requests, the keyword-value language in
+which ECMWF data is asked for: it parses a request, completes and checks it
+against the MARS language and counts the fields it describes. The Rust
+interface lives in the ``rust/`` directory of the metkit repository and
+calls the metkit C++ library. This chapter is for developers writing
 applications against the crates.
 
 ``metkit`` is the crate applications depend on; it gives the C++ library a
 Rust API, with a ``MarsRequest`` type that records whether the MARS language
 has expanded it and a ``metkit::Error`` enum to match on. ``metkit-sys``
 builds or links the C++ library underneath it.
+
+The crate version is the version of the metkit release it builds: from
+crates.io, a vendored build downloads that release. A build against an
+installed metkit accepts 1.18.1 or later.
 
 .. note::
 
@@ -69,10 +76,9 @@ Add the crates:
 
    cargo add metkit eckit
 
-The crate version is the version of the metkit release it wraps. ``eckit``
-provides ``eckit::init`` and the data handles, messages and streams that the
-metkit API takes and returns. :doc:`building` lists the requirements and the
-alternative of linking installed libraries.
+``eckit`` provides ``eckit::init`` and the data handles, messages and
+streams that the metkit API takes and returns. :doc:`building` lists the
+requirements and the alternative of linking installed libraries.
 
 .. literalinclude:: ../../rust/crates/metkit/examples/quickstart.rs
    :language: rust
