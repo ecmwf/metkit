@@ -234,7 +234,8 @@ inline std::size_t matchSFC(const long param) {
         }
 
         // Wave period
-        if (matchAny(param, range(140114, 140120))) {
+        if (matchAny(param, range(140114, 140120), range(141114, 141120), 141244, range(143114, 143120), 143244,
+                     range(144114, 144120), 144244, range(145114, 145120), 145244)) {
             // return compile_time_registry_engine::MISSING;
             return static_cast<std::size_t>(LevelType::Surface);
         }
@@ -690,8 +691,8 @@ std::size_t levelMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         const bool isAnomalyParam = (171000 <= marsParam && marsParam <= 171999) ||
                                     (173000 <= marsParam && marsParam <= 173999) ||
                                     (234000 <= marsParam && marsParam <= 234999);
-        const long param   = isAnomalyParam ? marsParam % 1000 : marsParam;
-        const auto levtype = get_or_throw<std::string>(mars, "levtype");
+        const long param          = isAnomalyParam ? marsParam % 1000 : marsParam;
+        const auto levtype        = get_or_throw<std::string>(mars, "levtype");
 
         if (levtype == "sfc") {
             return impl::matchSFC(param);
