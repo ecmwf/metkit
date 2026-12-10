@@ -1,0 +1,254 @@
+# SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
+# SPDX-License-Identifier: Apache-2.0
+
+name: Deploy GRIB2 tools
+
+# Deploys grib-to-mtg2 and convert-mars-request from CI's build-hpc leg with CXX_COMPILER: its
+# artifact for this commit and those of its deps, built here first only if CI has not.
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'citester: a user module in its $HPCPERM, to try it; deployer: /usr/local/apps'
+        type: choice
+        options: [citester, deployer]
+        default: citester
+      version:
+        description: 'Module version: grib1-to-grib2/<version>'
+        type: string
+        default: 50r2-dev
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.deploy }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ARTIFACT_S3_ENDPOINT: ${{ secrets.ARTIFACT_S3_ENDPOINT }}
+  ARTIFACT_S3_BUCKET: ${{ secrets.ARTIFACT_S3_BUCKET }}
+  SCCACHE_BUCKET: ${{ secrets.SCCACHE_BUCKET }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  CXX_COMPILER: icpx-2025.3.1
+  MODULE: grib1-to-grib2
+  TOOLS: grib-to-mtg2 convert-mars-request
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      leg: ${{ steps.leg.outputs.leg }}
+      deploy-deps: ${{ steps.leg.outputs.deploy-deps }}
+      modules: ${{ steps.leg.outputs.modules }}
+    steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ ${VERSION} =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+            echo "::error::version must be letters, digits, '.', '_' and '-'." >&2
+            exit 1
+          fi
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
+          repositories: ecbuild,eccodes,eckit,metkit,odc,stack-dependencies
+          permissions: contents:read actions:read
+      - uses: ecmwf/ci-infrastructure/actions/checkout-under-test@main
+        with:
+          persist-credentials: false
+      - id: r
+        uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
+        with:
+          matrix: build-hpc
+          token: ${{ steps.mint.outputs.token }}
+      - id: leg
+        name: Pick the leg
+        env:
+          RESOLVED: ${{ steps.r.outputs.json }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os
+          legs = json.loads(os.environ["RESOLVED"])["build-hpc"]["include"]
+          matches = [l for l in legs if l.get("cxx-compiler") == os.environ["CXX_COMPILER"]]
+          if len(matches) != 1:
+              raise SystemExit(f"::error::{len(matches)} build-hpc legs with cxx-compiler {os.environ['CXX_COMPILER']}")
+          leg = matches[0]
+          r = leg["_resolved"]
+          if r.get("error"):
+              raise SystemExit(f"::error::{r['error']}")
+          own = {
+              "name": r["own-name"],
+              "repo": os.environ["GITHUB_REPOSITORY"],
+              "ref": r["own-ref"],
+              "sha": r["own-sha"],
+              "artifact-name": r["own-artifact-name"],
+              "source": "artifact",
+              "cached": True,
+              "install-path": f"$RUNNER_TEMP/own/{r['own-name']}",
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"leg={json.dumps(leg)}\n")
+              out.write(f"modules={';'.join(leg.get('modules', []))}\n")
+              out.write(f"deploy-deps={json.dumps(r['deps'] + [own])}\n")
+          PY
+
+  # As CI's build-hpc job, for one leg: a cache hit when CI has built this commit.
+  build:
+    needs: resolve
+    runs-on: ${{ fromJSON(needs.resolve.outputs.leg)['runs-on'] }}
+    container:
+      image: ${{ fromJSON(needs.resolve.outputs.leg).container }}
+      credentials:
+        username: ${{ secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
+        password: ${{ secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
+    steps:
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
+          repositories: ecbuild,eccodes,eckit,metkit,odc,stack-dependencies
+          permissions: contents:read actions:read
+      - uses: ecmwf/ci-infrastructure/actions/checkout-under-test@main
+        with:
+          persist-credentials: false
+      - id: deps
+        uses: ecmwf/ci-infrastructure/actions/fetch-deps@main
+        with:
+          deps-json: ${{ toJSON(fromJSON(needs.resolve.outputs.leg)._resolved.deps) }}
+          token: ${{ steps.mint.outputs.token }}
+          stage-only: 'true'
+      - uses: ecmwf/ci-infrastructure/actions/build-on-hpc@main
+        with:
+          site: ${{ fromJSON(needs.resolve.outputs.leg).site }}
+          job-script: ${{ fromJSON(needs.resolve.outputs.leg).job-script }}
+          matrix-leg: ${{ needs.resolve.outputs.leg }}
+          artifact-name: ${{ fromJSON(needs.resolve.outputs.leg)._resolved.own-artifact-name }}
+          cmake-prefix-path: ${{ steps.deps.outputs.cmake-prefix-path }}
+          work-dir: ${{ vars.HPC_CI_WORK_DIR }}
+          remote-work-dir: ${{ vars.HPC_CI_REMOTE_WORK_DIR }}
+
+  deploy:
+    needs: [resolve, build]
+    name: deploy as ${{ inputs.deploy }}
+    runs-on: ${{ fromJSON(needs.resolve.outputs.leg)['runs-on'] }}
+    environment: ${{ inputs.deploy == 'deployer' && 'deploy' || '' }}
+    container:
+      image: eccr.ecmwf.int/private-ci-images-atos-${{ inputs.deploy }}/ubuntu24.04-hpc-runner:latest
+      credentials:
+        username: ${{ inputs.deploy == 'deployer' && secrets.ECCR_PULL_ATOS_DEPLOYER_NAME || secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
+        password: ${{ inputs.deploy == 'deployer' && secrets.ECCR_PULL_ATOS_DEPLOYER_TOKEN || secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
+    env:
+      SITE: ${{ fromJSON(needs.resolve.outputs.leg).site }}
+      TARGET: ${{ inputs.deploy }}
+      VERSION: ${{ inputs.version }}
+      BUILD_MODULES: ${{ needs.resolve.outputs.modules }}
+    steps:
+      - id: root
+        shell: bash
+        run: |
+          if [ "${TARGET}" = deployer ]; then
+            echo "root=/usr/local/apps/${MODULE}" >> "$GITHUB_OUTPUT"
+          else
+            echo "root=\$HPCPERM/apps/${MODULE}" >> "$GITHUB_OUTPUT"
+          fi
+      - id: mint
+        uses: ecmwf/ci-infrastructure/actions/mint-token@main
+        with:
+          client-id: ${{ vars.CI_READER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
+          repositories: ecbuild,eccodes,eckit,metkit,odc,stack-dependencies
+          permissions: contents:read actions:read
+      - uses: ecmwf/ci-infrastructure/actions/checkout-under-test@main
+        with:
+          persist-credentials: false
+      - id: fetch
+        uses: ecmwf/ci-infrastructure/actions/fetch-deps@main
+        with:
+          deps-json: ${{ needs.resolve.outputs.deploy-deps }}
+          token: ${{ steps.mint.outputs.token }}
+          stage-only: 'true'
+      - name: Assemble metkit and its deps into one tree
+        shell: bash
+        env:
+          PREFIXES: ${{ steps.fetch.outputs.cmake-prefix-path }}
+        run: |
+          set -euo pipefail
+          install="$RUNNER_TEMP/install"
+          rm -rf "${install}"
+          mkdir -p "${install}/stack" "${install}/bin"
+          IFS=';' read -ra prefixes <<< "${PREFIXES}"
+          for p in "${prefixes[@]}"; do cp -a "${p}/." "${install}/stack/"; done
+          for t in ${TOOLS}; do
+            test -x "${install}/stack/bin/${t}" || { echo "::error::${t} is not in the artifact; is BUILD_GRIB2_TOOLS on?" >&2; exit 1; }
+            install -m 755 .ci/deploy/tool-wrapper.sh "${install}/bin/${t}"
+          done
+      - name: Clear a leftover staging directory
+        shell: bash
+        run: |
+          ssh -o BatchMode=yes "${SITE}" bash -ls -- "${TARGET}" "${MODULE}" "${VERSION}" <<'EOF'
+          set -euo pipefail
+          if [ "$1" = deployer ]; then root="/usr/local/apps/$2"; else root="${HPCPERM}/apps/$2"; fi
+          rm -rf "${root}/$3.new"*
+          EOF
+      - uses: ecmwf/ci-infrastructure/actions/push-hpc-tree@main
+        with:
+          site: ${{ env.SITE }}
+          local-dir: ${{ runner.temp }}/install
+          remote-dir: ${{ steps.root.outputs.root }}/${{ inputs.version }}.new
+      - name: Move the install into place and check it
+        shell: bash
+        run: |
+          ssh -o BatchMode=yes "${SITE}" bash -ls -- "${TARGET}" "${MODULE}" "${VERSION}" "${TOOLS}" "${BUILD_MODULES}" <<'EOF'
+          set -euo pipefail
+          target=$1
+          module=$2
+          version=$3
+          tools=$4
+          if [ "${target}" = deployer ]; then root="/usr/local/apps/${module}"; else root="${HPCPERM}/apps/${module}"; fi
+          prefix="${root}/${version}"
+          stack="${prefix}.new/stack"
+          rm -f "${prefix}.new.push.tar.zst"
+          export LD_LIBRARY_PATH="${stack}/lib64:${stack}/lib"
+
+          # Bundle what the build's modules provide (the compiler's runtime), so the tools need none loaded.
+          (
+            IFS=';' read -ra build_modules <<< "$5"
+            for m in "${build_modules[@]}"; do module ${m}; done
+            export LD_LIBRARY_PATH="${stack}/lib64:${stack}/lib:${LD_LIBRARY_PATH}"
+            for t in ${tools}; do
+              ldd "${stack}/bin/${t}" | awk '$2 == "=>" && $3 ~ /^\// {print $3}'
+            done | sort -u | while IFS= read -r lib; do
+              case "${lib}" in "${stack}"/* | /lib/* | /lib64/* | /usr/lib/* | /usr/lib64/*) continue ;; esac
+              echo "Bundling ${lib}"
+              cp -L "${lib}" "${stack}/lib/"
+            done
+          )
+
+          bad=0
+          for t in ${tools}; do
+            if ldd "${stack}/bin/${t}" 2>&1 | grep 'not found'; then echo "^ in ${t}"; bad=1; fi
+          done
+          if [ "${bad}" -ne 0 ]; then exit 1; fi
+
+          if [ -d "${prefix}" ]; then rm -rf "${prefix}.old"; mv "${prefix}" "${prefix}.old"; fi
+          mv "${prefix}.new" "${prefix}"
+          rm -rf "${prefix}.old"
+          echo "Installed ${prefix}"
+
+          if [ "${target}" = citester ]; then
+            modules="${HPCPERM}/modulefiles"
+            mkdir -p "${modules}/${module}"
+            cat > "${modules}/${module}/${version}.lua" <<MODULE
+          prepend_path("PATH", "${prefix}/bin")
+          MODULE
+            module use "${modules}"
+            module load "${module}/${version}"
+            for t in ${tools}; do command -v "${t}"; done
+          fi
+          EOF
