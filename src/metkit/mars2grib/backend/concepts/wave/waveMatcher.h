@@ -69,7 +69,9 @@ std::size_t waveMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
 
         const auto param = get_or_throw<long>(mars, "param");
 
-        if (matchAny(param, range(140114, 140120), 141231, 143231, 144231, 145231)) {
+        if (matchAny(param, range(140114, 140120), range(141114, 141120), range(143114, 143120), range(144114, 144120),
+                     range(145114, 145120), 145244, 141231, 143231, 143244, 144231, 141244, 143244, 144244, 145244,
+                     145231)) {
             return static_cast<std::size_t>(WaveType::Period);
         }
 
