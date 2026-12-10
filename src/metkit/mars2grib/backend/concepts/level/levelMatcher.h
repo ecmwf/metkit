@@ -224,7 +224,8 @@ inline std::size_t matchSFC(const long param) {
         }
 
         // Wave period
-        if (matchAny(param, range(140114, 140120), range(141114,141120), 141244,  range(143114,143120), 143244, range(144114,144120), 144244, range(145114,145120), 145244)) {
+        if (matchAny(param, range(140114, 140120), range(141114, 141120), 141244, range(143114, 143120), 143244,
+                     range(144114, 144120), 144244, range(145114, 145120), 145244)) {
             // return compile_time_registry_engine::MISSING;
             return static_cast<std::size_t>(LevelType::Surface);
         }
