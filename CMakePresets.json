@@ -10,7 +10,8 @@
         "ENABLE_GRIB": "ON",
         "ENABLE_TESTS": "ON",
         "ENABLE_GRIB2MARS": "ON",
-        "ENABLE_MARS2GRIB": "ON"
+        "ENABLE_MARS2GRIB": "ON",
+        "METKIT_ENABLE_BUILD_GRIB2_TOOLS": "ON"
       },
       "name": "ci"
     }
