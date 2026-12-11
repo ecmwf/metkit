@@ -79,9 +79,9 @@ inline bool match_IFSFakeDoubleLoopSingleLoop_Shape(const ProductTimeSpecInput& 
         const bool hasAcceptedTimespanRepresentation =
             timespanIsNone(input) ||
             timespanIsMissingAndAllowed(input, input.allowMissingTimespanForStatisticalProduct);
-        const bool hasExactlyOneStattypeBlock             = input.stattype.size() == 1;
-        const bool requiresFakeDoubleLoop                 = input.requiresFakeDoubleLoopSingleLoopRepresentation;
-        const bool isNotIndexStatistics                   = !input.isIndexStatistics;
+        const bool hasExactlyOneStattypeBlock = input.stattype.size() == 1;
+        const bool requiresFakeDoubleLoop     = input.requiresFakeDoubleLoopSingleLoopRepresentation;
+        const bool isNotIndexStatistics       = !input.isIndexStatistics;
 
         return isIfs && isForecast && isNotSeasonal && isNotSynoptic && hasAcceptedTimespanRepresentation &&
                hasExactlyOneStattypeBlock && requiresFakeDoubleLoop && isNotIndexStatistics;
@@ -360,9 +360,9 @@ inline bool check_IFSFakeDoubleLoopSingleLoop_Shape(
         const bool hasAcceptedTimespanRepresentation =
             timespanIsNone(input) ||
             timespanIsMissingAndAllowed(input, input.allowMissingTimespanForStatisticalProduct);
-        const bool hasExactlyOneStattypeBlock             = input.stattype.size() == 1;
-        const bool requiresFakeDoubleLoop                 = input.requiresFakeDoubleLoopSingleLoopRepresentation;
-        const bool isNotIndexStatistics                   = !input.isIndexStatistics;
+        const bool hasExactlyOneStattypeBlock = input.stattype.size() == 1;
+        const bool requiresFakeDoubleLoop     = input.requiresFakeDoubleLoopSingleLoopRepresentation;
+        const bool isNotIndexStatistics       = !input.isIndexStatistics;
 
         if (!isIfs || !isForecast || !isNotSeasonal || !isNotSynoptic || !hasAcceptedTimespanRepresentation ||
             !hasExactlyOneStattypeBlock || !requiresFakeDoubleLoop || !isNotIndexStatistics) {

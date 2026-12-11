@@ -690,8 +690,8 @@ std::size_t levelMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         const bool isAnomalyParam = (171000 <= marsParam && marsParam <= 171999) ||
                                     (173000 <= marsParam && marsParam <= 173999) ||
                                     (234000 <= marsParam && marsParam <= 234999);
-        const long param   = isAnomalyParam ? marsParam % 1000 : marsParam;
-        const auto levtype = get_or_throw<std::string>(mars, "levtype");
+        const long param          = isAnomalyParam ? marsParam % 1000 : marsParam;
+        const auto levtype        = get_or_throw<std::string>(mars, "levtype");
 
         if (levtype == "sfc") {
             return impl::matchSFC(param);
