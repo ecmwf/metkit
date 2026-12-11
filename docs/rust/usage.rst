@@ -94,6 +94,14 @@ order the language defines.
    rules out in the context of the others or to lack one those rules
    require. When unset, the keyword is removed or filled in silently.
 
+In C++ inheritance also runs between requests. A ``MarsExpansion`` keeps a
+context per verb: the next request of the same verb takes the keywords it
+leaves out from that context first and from the defaults only where the
+context has nothing, until ``reset`` clears it. ``MarsRequest::expand`` in
+Rust starts from an empty context on every call, so a second request never
+sees the ``class`` or ``date`` of the first. Inheritance between requests
+is only available through ``parse``.
+
 Matching a value against the language is exact by default. With the
 environment variable ``METKIT_LANGUAGE_STRICT_MODE=false`` a value also
 matches an entry it abbreviates.
@@ -110,8 +118,16 @@ returns ``ParsedRequests<Expanded>``:
    :end-before: // [end parse]
    :dedent:
 
-``str::parse`` does the same for text that holds exactly one request. The
-``strict`` argument of ``parse`` is the ``strict`` flag of expansion.
+Within one call the requests inherit from one another as the lines of a
+MARS script do: a request takes the keywords it leaves out from the last
+request of the same verb before it in the text. With ``class`` and ``date``
+set in a first ``retrieve`` and left out of the next, both describe the
+same class and date. A ``list`` after a ``retrieve`` inherits nothing from
+it and separate calls share nothing. ``parse`` always expands with
+``inherit`` set; its ``strict`` argument is the ``strict`` flag of
+expansion.
+
+``str::parse`` does the same for text that holds exactly one request.
 
 ``metkit::tokenize`` runs the parser alone, with no expansion and no check
 of the verb, so it accepts ``environ`` and other verbs the language does not
