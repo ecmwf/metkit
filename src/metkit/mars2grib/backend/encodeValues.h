@@ -32,6 +32,7 @@
 
 // Project includes
 #include "metkit/codes/api/CodesTypes.h"
+#include "metkit/mars2grib/backend/deductions/shapeOfTheEarth.h"
 #include "metkit/mars2grib/utils/generalUtils.h"
 #include "metkit/mars2grib/utils/mars2gribExceptions.h"
 
@@ -196,6 +197,13 @@ void encodeValuesGridSpec(Span<const Val_t> values, const MarsDict_t& mars, cons
         // Recover the value of the gridSpec from Mars dictionary
         auto GridSpec = get_or_throw<std::string>(mars, "grid");
         set_or_throw(handle, "gridSpec", GridSpec);
+
+        // The figure is not part of the MARS grid: a gridSpec without figure keeps the figure of the message
+        // (the sample's). Set it as the Section 3 concepts do (spectral templates have no figure)
+        if (has(handle, "shapeOfTheEarth")) {
+            const auto shapeOfTheEarth = deductions::resolve_ShapeOfTheEarth_or_throw(mars, misc, opt);
+            set_or_throw<long>(handle, "shapeOfTheEarth", static_cast<long>(shapeOfTheEarth));
+        }
 
 
         static_assert(std::is_floating_point_v<Val_t>, "encodeValues: Val_t must be float or double");
