@@ -3,8 +3,9 @@
 
 name: Deploy GRIB2 tools
 
-# Deploys grib-to-mtg2 and convert-mars-request from CI's build-hpc leg with CXX_COMPILER: its
-# artifact for this commit and those of its deps, built here first only if CI has not.
+# Deploys grib-to-mtg2 and convert-mars-request from CI's build-hpc leg with CXX_COMPILER, but
+# against eccodes and eckit only (no odc, so ODB off): its artifact for this commit and those of
+# its deps, built here first when not in the store yet.
 on:
   workflow_dispatch:
     inputs:
@@ -61,9 +62,29 @@ jobs:
       - uses: ecmwf/ci-infrastructure/actions/checkout-under-test@main
         with:
           persist-credentials: false
+      # The tools need only eccodes and eckit (which eccodes brings, for eckit-geo): resolve
+      # without metkit's other deps (odc), so a missing artifact of theirs cannot block the
+      # deploy. metkit's artifact name hashes its deps, so this build never takes CI's name.
+      - name: Keep only eccodes and eckit in the manifest
+        run: |
+          python3 -I - <<'PY'
+          import re, tomllib
+          keep = {"ecmwf/eccodes", "ecmwf/eckit"}
+          src = ".ci/manifest.toml"
+          blocks = re.split(r"(?m)^(?=\[)", open(src).read())
+          def repo(block):
+              return tomllib.loads(block[len("[[deps]]"):]).get("repo")
+          out = "".join(b for b in blocks if not b.startswith("[[deps]]") or repo(b) in keep)
+          deps = {d.get("repo") for d in tomllib.loads(out).get("deps", [])}
+          if "ecmwf/eccodes" not in deps or not deps <= keep:
+              raise SystemExit(f"::error::{src} filtered to deps {sorted(deps)}, not eccodes (and eckit)")
+          print("Deps kept:", sorted(deps))
+          open(".ci/manifest-deploy.toml", "w").write(out)
+          PY
       - id: r
         uses: ecmwf/ci-infrastructure/actions/resolve-deps@main
         with:
+          manifest: .ci/manifest-deploy.toml
           matrix: build-hpc
           token: ${{ steps.mint.outputs.token }}
       - id: leg
