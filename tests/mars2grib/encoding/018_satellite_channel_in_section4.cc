@@ -203,6 +203,10 @@ CASE("the channel is recovered from Section 4 when decoding, and the product re-
         auto encoder      = metkit::mars2grib::Mars2Grib();
         const auto handle = encoder.encode(values, satelliteRequest(260510), satelliteMisc());
 
+        // the values are as many as the points of the grid (N200)
+        EXPECT_EQUAL(handle->getLong("numberOfDataPoints"), 213988);
+        EXPECT_EQUAL(handle->getLong("numberOfValues"), 213988);
+
         // No structured binding: lambdas (EXPECT_EQUAL) cannot capture one before C++20 (icpc rejects it).
         const auto converted = metkit::grib2mars::Grib2Mars().convert<eckit::LocalConfiguration>(*handle);
         const auto& mars     = converted.mars;
