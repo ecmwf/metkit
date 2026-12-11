@@ -22,6 +22,7 @@
 #include "eckit/types/Types.h"
 #include "eckit/utils/MD5.h"
 #include "eckit/utils/StringTools.h"
+#include "eckit/utils/Tokenizer.h"
 #include "eckit/value/Content.h"
 #include "eckit/value/Value.h"
 
@@ -746,6 +747,35 @@ MarsRequest MarsRequest::extract(const std::string& category) const {
     MarsRequest req(cube_.verb());
     for (const auto& p : params(cat)) {
         req.params(cat).push_back(p);
+    }
+    return req;
+}
+
+MarsRequest MarsRequest::expandAlternatives() const {
+    static const eckit::Tokenizer tokenizer("|");
+
+    // replaces each value holding a list of alternatives ("a|b") with the alternatives themselves
+    auto expand = [](std::vector<Parameter>& params) {
+        for (auto& param : params) {
+            const auto& values = param.values();
+            if (std::none_of(values.begin(), values.end(),
+                             [](const std::string& v) { return v.find('|') != std::string::npos; })) {
+                continue;
+            }
+            std::vector<std::string> alternatives;
+            alternatives.reserve(values.size());
+            for (const auto& value : values) {
+                std::vector<std::string> tokens = tokenizer.tokenize(value);
+                alternatives.insert(alternatives.end(), tokens.begin(), tokens.end());
+            }
+            param.values(std::move(alternatives));
+        }
+    };
+
+    MarsRequest req(*this);
+    expand(req.cube_.data_);
+    for (auto& params : req.params_) {
+        expand(params);
     }
     return req;
 }

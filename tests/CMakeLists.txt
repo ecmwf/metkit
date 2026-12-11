@@ -96,6 +96,13 @@ foreach( test
                       LIBS         metkit)
 endforeach()
 
+ecbuild_add_test( TARGET       "metkit_test_expand_param_multivalue"
+                  SOURCES      "test_expand_param_multivalue.cc"
+                  INCLUDES     "${ECKIT_INCLUDE_DIRS}"
+                  ENVIRONMENT  "${metkit_env}"
+                  NO_AS_NEEDED
+                  LIBS         metkit)
+
 # keyword registration: once with the language served from language.bin, once parsing the YAML only
 ecbuild_add_test( TARGET       metkit_test_language_registration
                   SOURCES      test_language_registration.cc
