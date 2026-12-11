@@ -14,14 +14,17 @@ comes from a checkout of the metkit repository, as a path or git dependency,
 the C++ sources of that checkout are compiled instead.
 
 To link an installed metkit, switch both crates to the ``system`` feature
-and point CMake at the installations with
-``METKIT_DIR``, ``ECKIT_DIR`` and ``ECCODES_DIR`` or ``CMAKE_PREFIX_PATH``:
+and point CMake at the installations: ``CMAKE_PREFIX_PATH`` with the
+colon-separated install prefixes or ``metkit_DIR``, ``eckit_DIR`` and
+``eccodes_DIR`` with one prefix each. The names follow the spelling of the
+CMake package, so the uppercase ``METKIT_DIR`` that
+`findlibs <https://github.com/ecmwf/findlibs>`_ reads is not picked up.
 
 .. code-block:: bash
 
    cargo add metkit --no-default-features --features system,grib,bufr
    cargo add eckit --no-default-features --features system
-   METKIT_DIR=/path/to/metkit/install cargo build
+   CMAKE_PREFIX_PATH=/opt/metkit:/opt/eckit:/opt/eccodes cargo build
 
 Use ``system`` when the program must share one installation with other
 software, for example on the HPC or in a bundle build and ``vendored`` for a

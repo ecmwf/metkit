@@ -31,7 +31,7 @@ Exactly one build strategy feature must be enabled:
   source with [ecbuild](https://github.com/ecmwf/ecbuild) (fetched
   automatically).
 - `system` --- link against an installed metkit found via CMake
-  `find_package`; set `METKIT_DIR` or `CMAKE_PREFIX_PATH` to locate it.
+  `find_package`; set `metkit_DIR` or `CMAKE_PREFIX_PATH` to locate it.
 
 ## Features
 
