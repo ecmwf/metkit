@@ -90,6 +90,22 @@ CASE("bitsPerValue=24") {
     EXPECT_EQUAL(handle->getLong("bitsPerValue"), 24);
 }
 
+CASE("bitsPerValue=12 (simple packing)") {
+    auto encoder = metkit::mars2grib::Mars2Grib();
+
+    auto customMars = mars;
+    customMars.set("packing", "simple");
+
+    eckit::LocalConfiguration misc;
+    misc.set("bitsPerValue", 12);
+
+    const auto handle = encoder.encode(randomTemps, customMars, misc);
+
+    // GRIB
+    EXPECT_EQUAL(handle->getString("packingType"), "grid_simple");
+    EXPECT_EQUAL(handle->getLong("bitsPerValue"), 12);
+}
+
 CASE("bitsPerValue=8 (default for cloud cover)") {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
