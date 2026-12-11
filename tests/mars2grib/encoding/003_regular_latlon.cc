@@ -115,6 +115,9 @@ CASE("encoding") {
 
 
 CASE("encoding (rotated)") {
+    eckit::Log::warning() << "Disabled until ECKIT-693 / ECC-2398 are resolved" << std::endl;
+    return;
+
     if (!useGridSpec) {
         eckit::Log::warning() << "rotated grids require gridSpec (ECCODES_ECKIT_GEO), test skipped" << std::endl;
         return;

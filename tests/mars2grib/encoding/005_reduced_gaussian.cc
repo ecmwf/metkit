@@ -238,7 +238,11 @@ CASE("O1280") {
     EXPECT_EQUAL(handle->getLong("numberOfDataPoints"), 6599680);
 }
 
+
 CASE("O80 (rotated)") {
+    eckit::Log::warning() << "Disabled until ECKIT-693 / ECC-2398 are resolved" << std::endl;
+    return;
+
     if (!useGridSpec) {
         eckit::Log::warning() << "rotated grids require gridSpec (ECCODES_ECKIT_GEO), test skipped" << std::endl;
         return;
