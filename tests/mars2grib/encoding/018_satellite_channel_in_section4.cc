@@ -20,7 +20,7 @@
 
 namespace {
 
-const std::vector<double> values(200, 250.0);
+const std::vector<double> values(213988, 250.0);  // N200
 
 // A simulated satellite image (type=ssd) of the deterministic forecast
 eckit::LocalConfiguration satelliteRequest(long param) {
