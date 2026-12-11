@@ -283,8 +283,8 @@ void MarsLanguage::writeDictionaries(std::ofstream& file) {
     write16(file, maxDataKeyword_);
 }
 void MarsLanguage::readDictionaries(MMapFileReader& file) {
-    verbs_                = std::make_unique<SymbolTable<MarsVerb>>(file);
-    keywords_             = std::make_unique<SymbolTable<MarsKeyword>>(file);
+    verbs_    = std::make_unique<SymbolTable<MarsVerb>>(file);
+    keywords_ = std::make_unique<SymbolTable<MarsKeyword>>(file);
     // single-threaded (called from init()): the keywords are not visible yet
     size_t categoriesSize = file.read16();
     ASSERT(categoriesSize == keywords_->size());

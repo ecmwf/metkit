@@ -84,8 +84,7 @@ CASE("keyword categories follow the language definition") {
             if (kw[0] == '_') {
                 continue;
             }
-            expected[kw].insert(lang[kw].contains("category") ? categories.at(lang[kw]["category"])
-                                                              : Category::Other);
+            expected[kw].insert(lang[kw].contains("category") ? categories.at(lang[kw]["category"]) : Category::Other);
         }
     }
 
@@ -96,8 +95,7 @@ CASE("keyword categories follow the language definition") {
     std::vector<std::string> mismatches;
     for (const auto& [kw, cats] : expected) {
         if (cats.size() != 1) {
-            eckit::Log::info() << "keyword '" << kw << "' has different categories in different languages"
-                               << std::endl;
+            eckit::Log::info() << "keyword '" << kw << "' has different categories in different languages" << std::endl;
             continue;
         }
         Category actual = MarsLanguage::category(MarsLanguage::keyword(kw));

@@ -48,13 +48,13 @@ TypeToByListQuantile::TypeToByListQuantile(const std::string& type, MarsKeyword 
     LOG_DEBUG_LIB(LibMetkit) << "TypeToByListQuantile name=" << name() << " denominators " << denominators_
                              << std::endl;
 
-    toByList_ = std::make_unique<TypeToByList<Quantile, long>>(*this, vals);
+    toByList_        = std::make_unique<TypeToByList<Quantile, long>>(*this, vals);
     flags_[Multiple] = true;
 }
 
 TypeToByListQuantile::TypeToByListQuantile(const std::string& type, MarsKeyword key, MMapFileReader& file) :
     Type(type, key, file) {
-    toByList_ = std::make_unique<TypeToByList<Quantile, long>>(*this, file);
+    toByList_        = std::make_unique<TypeToByList<Quantile, long>>(*this, file);
     flags_[Multiple] = true;
 
     uint8_t numDenominators = file.read8();
