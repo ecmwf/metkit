@@ -36,7 +36,7 @@ namespace metkit::mars2grib::backend::deductions {
 namespace {
 
 
-long defaultGeneratingProcessIdentifier(long backgroundProcess) {
+inline long defaultGeneratingProcessIdentifier(long backgroundProcess) {
     using metkit::mars2grib::utils::exceptions::Mars2GribDeductionException;
 
     switch (backgroundProcess) {

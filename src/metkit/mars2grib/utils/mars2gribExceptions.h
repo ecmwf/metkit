@@ -118,7 +118,7 @@ public:
            << pad << "+ activeConcepts:  " << activeConceptsJson_ << "\n";
     }
 
-    virtual void printFrame(const std::string& pad) const {
+    void printFrame(const std::string& pad) const override {
         Mars2GribGenericException::printFrame(pad);
         LOG_DEBUG_LIB(LibMetkit) << pad << "+ section:  " << sectionId_ << "\n"
                                  << pad << "+ activeConcepts:  " << activeConceptsJson_ << "\n";
@@ -156,7 +156,7 @@ public:
         os << pad << "+ marsJson:  " << marsJson_ << "\n";
     }
 
-    virtual void printFrame(const std::string& pad) const {
+    void printFrame(const std::string& pad) const override {
         Mars2GribGenericException::printFrame(pad);
         LOG_DEBUG_LIB(LibMetkit) << pad << "+ marsJson:  " << marsJson_ << "\n";
     }
