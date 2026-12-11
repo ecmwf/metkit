@@ -35,20 +35,21 @@ packages = [
     "pymetkit.paramdb",
     "pymetkit_bindings",
     "pymetkit.experimental",
+    "pymetkit.encoder",
 ]
 package_data = {
     "pymetkit_bindings": ["*.so", "*.pyd"],
     "pymetkit": ["share/parameter_metadata.json", "share/parameter_metadata.yaml", "share/unit_metadata.yaml"],
 }
 
-if os.path.isdir(os.path.join("pymetkit", "experimental", "mars2grib")):
+if os.path.isdir(os.path.join("pymetkit", "encoder", "mars2grib")):
     packages.extend(
         [
-            "pymetkit.experimental.mars2grib",
-            "pymetkit.experimental.mars2grib._internal",
+            "pymetkit.encoder.mars2grib",
+            "pymetkit.encoder.mars2grib._internal",
         ]
     )
-    package_data["pymetkit.experimental.mars2grib._internal"] = ["*.so", "*.pyd"]
+    package_data["pymetkit.encoder.mars2grib._internal"] = ["*.so", "*.pyd"]
 
 setup(
     name="pymetkit",

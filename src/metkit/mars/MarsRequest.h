@@ -9,11 +9,14 @@
 
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>  // for size_t
 #include <functional>
 #include <iosfwd>
 #include <iterator>
+#include <type_traits>
+#include <utility>
 #include <map>
 #include <memory>
 #include <optional>
@@ -44,14 +47,15 @@ class Type;
 
 //----------------------------------------------------------------------------------------------------------------------
 
+/// The data keywords (the axes of the datacube) of a request, with the verb that defines their types.
+/// It is a part of MarsRequest, which holds the other keywords.
 class MarsDataCube {
 public:  // methods
 
     MarsDataCube(MarsVerb verb);
-    virtual ~MarsDataCube() = default;
 
-    virtual MarsVerb verb() const;
-    virtual void verb(MarsVerb id);
+    MarsVerb verb() const;
+    void verb(MarsVerb id);
 
     using iterator       = std::vector<Parameter>::iterator;
     using const_iterator = std::vector<Parameter>::const_iterator;
@@ -59,8 +63,8 @@ public:  // methods
     std::vector<Parameter>::const_iterator begin() const { return data_.begin(); }
     std::vector<Parameter>::const_iterator end() const { return data_.end(); }
 
-    virtual size_t size() const { return data_.size(); }
-    virtual bool empty() const { return data_.empty(); }
+    size_t size() const { return data_.size(); }
+    bool empty() const { return data_.empty(); }
 
     /// The number of fields the datacube refers to
     size_t count() const;
@@ -72,7 +76,9 @@ public:  // methods
     bool has(MarsKeyword key) const;
     void merge(const MarsDataCube& other);
 
-protected:
+private:  // members
+
+    friend class MarsRequest;
 
     // each verb can have a different set of types, potentially with a different behaviour
     // e.g. retrieve requires a single levtype while list can accept multiple ones
@@ -86,90 +92,98 @@ protected:
 
 /// Random access iterator over the parameters of a request in category order, skipping absent categories
 /// (each category in the order its parameters were added).
-class ParameterIterator {
+/// @tparam Const if true, the parameters are const
+template <bool Const>
+class BasicParameterIterator {
+    template <typename T>
+    using Maybe = std::conditional_t<Const, const T, T>;
+
+    using Containers = std::array<Maybe<std::vector<Parameter>>*, 5>;
+
 public:  // types
 
     using iterator_category = std::random_access_iterator_tag;
     using value_type        = Parameter;
     using difference_type   = std::ptrdiff_t;
-    using pointer           = const value_type*;
-    using reference         = const value_type&;
+    using pointer           = Maybe<value_type>*;
+    using reference         = Maybe<value_type>&;
 
 public:  // methods
 
-    ParameterIterator() = default;
+    BasicParameterIterator() = default;
 
     /// @param end if true, the iterator is the one past the last parameter
-    ParameterIterator(const std::vector<Parameter>& data, const std::array<std::vector<Parameter>, 4>& other,
-                      bool end = false);
+    BasicParameterIterator(Maybe<std::vector<Parameter>>& data, Maybe<std::array<std::vector<Parameter>, 4>>& other,
+                           bool end = false) {
+        containers_[0] = &data;
+        for (size_t cat = 0; cat < other.size(); ++cat) {
+            containers_[cat + 1] = &other[cat];
+        }
+        if (end) {
+            for (auto* container : containers_) {
+                index_ += container ? container->size() : 0;
+            }
+        }
+    }
+
+    /// Conversion from the non-const to the const iterator
+    template <bool C = Const, typename = std::enable_if_t<C>>
+    BasicParameterIterator(const BasicParameterIterator<false>& other) : index_(other.index_) {
+        std::copy(other.containers_.begin(), other.containers_.end(), containers_.begin());
+    }
 
     reference operator*() const { return at(index_); }
     pointer operator->() const { return &at(index_); }
     reference operator[](difference_type n) const { return at(index_ + n); }
 
-    ParameterIterator& operator++() {
-        ++index_;
-        return *this;
-    }
-    ParameterIterator operator++(int) {
-        ParameterIterator tmp = *this;
-        ++index_;
-        return tmp;
-    }
-    ParameterIterator& operator--() {
-        --index_;
-        return *this;
-    }
-    ParameterIterator operator--(int) {
-        ParameterIterator tmp = *this;
-        --index_;
-        return tmp;
-    }
+    BasicParameterIterator& operator++() { return *this += 1; }
+    BasicParameterIterator& operator--() { return *this -= 1; }
+    BasicParameterIterator operator++(int) { return std::exchange(*this, *this + 1); }
+    BasicParameterIterator operator--(int) { return std::exchange(*this, *this - 1); }
 
-    ParameterIterator& operator+=(difference_type n) {
+    BasicParameterIterator& operator+=(difference_type n) {
         index_ += n;
         return *this;
     }
-    ParameterIterator& operator-=(difference_type n) {
-        index_ -= n;
-        return *this;
-    }
+    BasicParameterIterator& operator-=(difference_type n) { return *this += -n; }
 
-    friend ParameterIterator operator+(ParameterIterator it, difference_type n) { return it += n; }
-    friend ParameterIterator operator+(difference_type n, ParameterIterator it) { return it += n; }
-    friend ParameterIterator operator-(ParameterIterator it, difference_type n) { return it -= n; }
-    friend difference_type operator-(const ParameterIterator& a, const ParameterIterator& b) {
+    friend BasicParameterIterator operator+(BasicParameterIterator it, difference_type n) { return it += n; }
+    friend BasicParameterIterator operator+(difference_type n, BasicParameterIterator it) { return it += n; }
+    friend BasicParameterIterator operator-(BasicParameterIterator it, difference_type n) { return it -= n; }
+    friend difference_type operator-(const BasicParameterIterator& a, const BasicParameterIterator& b) {
         return static_cast<difference_type>(a.index_) - static_cast<difference_type>(b.index_);
     }
 
-    bool operator==(const ParameterIterator& other) const { return index_ == other.index_; }
-    bool operator!=(const ParameterIterator& other) const { return index_ != other.index_; }
-    bool operator<(const ParameterIterator& other) const { return index_ < other.index_; }
-    bool operator>(const ParameterIterator& other) const { return index_ > other.index_; }
-    bool operator<=(const ParameterIterator& other) const { return index_ <= other.index_; }
-    bool operator>=(const ParameterIterator& other) const { return index_ >= other.index_; }
+    bool operator==(const BasicParameterIterator& other) const { return index_ == other.index_; }
+    bool operator!=(const BasicParameterIterator& other) const { return index_ != other.index_; }
+    bool operator<(const BasicParameterIterator& other) const { return index_ < other.index_; }
+    bool operator>(const BasicParameterIterator& other) const { return index_ > other.index_; }
+    bool operator<=(const BasicParameterIterator& other) const { return index_ <= other.index_; }
+    bool operator>=(const BasicParameterIterator& other) const { return index_ >= other.index_; }
 
 private:  // methods
 
-    /// @param i position in the concatenation of the three containers
-    const Parameter& at(size_t i) const {
-        for (const auto* container : containers_) {
-            if (!container) {
-                continue;
-            }
-            if (i < container->size()) {
+    /// @param i position in the concatenation of the containers
+    reference at(size_t i) const {
+        for (auto* container : containers_) {
+            if (container && i < container->size()) {
                 return (*container)[i];
             }
-            i -= container->size();
+            i -= container ? container->size() : 0;
         }
         throw eckit::SeriousBug("ParameterIterator index out of range", Here());
     }
 
 private:  // members
 
-    std::array<const std::vector<Parameter>*, 5> containers_{};
+    friend class BasicParameterIterator<!Const>;
+
+    Containers containers_{};
     size_t index_ = 0;
 };
+
+using ParameterIterator      = BasicParameterIterator<false>;
+using ConstParameterIterator = BasicParameterIterator<true>;
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -188,17 +202,26 @@ private:  // members
 ///
 /// @note Pointers and references returned by find() and values() (and the ones to the parameters) are valid until the
 /// request is modified (a value set, a parameter added or removed), or destroyed.
-class MarsRequest : public MarsDataCube {
+class MarsRequest {
 public:  // methods
 
     using iterator       = ParameterIterator;
-    using const_iterator = ParameterIterator;
+    using const_iterator = ConstParameterIterator;
 
-    ParameterIterator begin() const { return ParameterIterator(data_, params_); }
-    ParameterIterator end() const { return ParameterIterator(data_, params_, true); }
+    /// @note Modifying a parameter through an iterator bypasses the checks of the request: use values() to add,
+    /// remove or rename one.
+    ParameterIterator begin() { return ParameterIterator(cube_.data_, params_); }
+    ParameterIterator end() { return ParameterIterator(cube_.data_, params_, true); }
+    ConstParameterIterator begin() const { return ConstParameterIterator(cube_.data_, params_); }
+    ConstParameterIterator end() const { return ConstParameterIterator(cube_.data_, params_, true); }
+    ConstParameterIterator cbegin() const { return begin(); }
+    ConstParameterIterator cend() const { return end(); }
 
-    size_t size() const override;
-    bool empty() const override { return size() == 0; }
+    size_t size() const;
+    bool empty() const { return size() == 0; }
+
+    /// The number of fields the request refers to
+    size_t count() const { return cube_.count(); }
 
     MarsRequest();
     explicit MarsRequest(MarsVerb verb);
@@ -217,16 +240,18 @@ public:  // methods
     MarsRequest& operator=(const MarsRequest& other)     = default;
     MarsRequest& operator=(MarsRequest&& other) noexcept = default;
 
-    ~MarsRequest() noexcept override = default;
+    ~MarsRequest() noexcept = default;
 
     const std::string& operator[](const std::string&) const;
 
-    MarsVerb verb() const override;
+    MarsVerb verb() const;
     const std::string& verbStr() const { return verbName_; }
 
-    void verb(MarsVerb id) override;
+    void verb(MarsVerb id);
     void verb(const std::string& name);
 
+    /// @return the number of values of the parameter (0 if absent), whether or not its type is flattened: e.g. 2 for
+    /// grid=0.1/0.1. It is not the number of requests the parameter expands to (see Parameter::count()).
     size_t countValues(MarsKeyword key) const;
     size_t countValues(const std::string& name) const;
 
@@ -298,7 +323,7 @@ public:  // methods
 
     bool operator<(const MarsRequest& other) const;
 
-    MarsDataCube data() const;
+    const MarsDataCube& data() const { return cube_; }
     /// Returns the parameters in a category, or an empty vector if the category is absent.
     const std::vector<Parameter>& params(Category c) const;
     [[deprecated("extract is deprecated, use data() or postproc() instead")]]
@@ -363,6 +388,7 @@ private:  // methods
 
 private:  // members
 
+    MarsDataCube cube_;  // the data keywords, and the verb that defines their types
     std::string verbName_;
     std::array<std::vector<Parameter>, 4> params_;
 };

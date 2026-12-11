@@ -77,7 +77,16 @@ inline long ssaParam(const InDict_t& in) {
     return get_or_throw<std::string>(in, "levtype") == "sfc" ? 482000 : 458000;
 }
 
-/// @brief Convert surface-like legacy requests into sol layer output.
+/// @brief Convert the legacy atmospheric composition params into the param/chem split.
+///
+/// The rule applies to the atmospheric composition classes only: `mc` (CAMS operations, MACC), `gg` (greenhouse
+/// gases), `a5` (CAMS reanalysis) and `cr` (CAMS research). Requests of any other class are left unchanged
+/// and keep their legacy param.
+///
+/// Within these classes the legacy param is looked up per stream (`oper` or `gfas`) in the mapping table
+/// `mars2grib/codegen/chemical/mappings.csv` and replaced by the new `param`, the constituent `chem` and,
+/// for the optical params, the `wavelength` in nm. `timespan` is reset to `none` for instantaneous params.
+/// A param without a mapping is left unchanged.
 template <class InDict_t, class OutDict_t, class OptDict_t>
 inline void convertChemical(const InDict_t& in, OutDict_t& out, eckit::LocalConfiguration& misc,
                             const OptDict_t& opts) {
@@ -91,7 +100,7 @@ inline void convertChemical(const InDict_t& in, OutDict_t& out, eckit::LocalConf
 
         const auto klass = get_or_throw<std::string>(in, "class");
 
-        if (klass != "mc") {
+        if (klass != "mc" && klass != "gg" && klass != "a5" && klass != "cr") {
             return;
         }
 
@@ -124,6 +133,18 @@ inline void convertChemical(const InDict_t& in, OutDict_t& out, eckit::LocalConf
                     return setParamChem(out, 402000, 911);
                 case 210048:
                     return setParamChem(out, 402000, 924);
+                case 210061:
+                    return setParamChem(out, 402000, 25);
+                case 210062:
+                    return setParamChem(out, 402000, 404);
+                case 210063:
+                    return setParamChem(out, 402000, 31);
+                case 210064:
+                    return setParamChem(out, 401000, 25);
+                case 210065:
+                    return setParamChem(out, 401000, 404);
+                case 210066:
+                    return setParamChem(out, 401000, 31);
                 case 210071:
                     return setParamChem(out, 479000, 4);
                 case 210072:
