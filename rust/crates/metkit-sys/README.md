@@ -22,7 +22,7 @@ Each maps to a `-DENABLE_<NAME>=ON/OFF` flag in upstream
 - `vendored` (default) - Clone and build metkit (and its eckit and ecCodes
   dependencies) from source.
 - `system` - Link against a system-installed metkit, located via CMake
-  `find_package(metkit)`. Honours `METKIT_DIR` and `CMAKE_PREFIX_PATH`.
+  `find_package(metkit)`. Honours `metkit_DIR` and `CMAKE_PREFIX_PATH`.
 
 ### Format support (enabled by default)
 
@@ -50,7 +50,8 @@ Each maps to a `-DENABLE_<NAME>=ON/OFF` flag in upstream
 
 ## Environment variables
 
-- `METKIT_DIR` - Install prefix of a metkit build, used by `system` mode.
+- `metkit_DIR` - Install prefix of a metkit build, used by `system` mode.
+  CMake reads the variable in this spelling only; `METKIT_DIR` is ignored.
 - `CMAKE_PREFIX_PATH` - Additional CMake search paths.
 - `DOCS_RS` - When set, the build script becomes a no-op (for docs.rs).
 
