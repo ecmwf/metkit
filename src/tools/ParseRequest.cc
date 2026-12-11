@@ -272,14 +272,13 @@ std::vector<MarsRequest> convertRequest(const MarsRequest& request, Mars2Mars& c
 
     MarsRequest current{request};
     flattenRuleKeys(0, current, [&](const MarsRequest& r) {
-        auto result = converter.convert(r);
         // A field that does not exist in the converted archive (e.g. a window ending at step 0)
-        if (result.misc.getBool("dropField", false)) {
-            std::cerr << "convert-mars-request: warning: dropped param=" << result.mars.values("param").front()
-                      << " step=" << result.mars.values("step").front()
-                      << ": no window ends at this step, the field does not exist" << std::endl;
+        if (const auto validity = metkit::mars2mars::isRequestValidForConversion(r); !validity.valid) {
+            std::cerr << "convert-mars-request: warning: dropped param=" << r.values("param").front()
+                      << " step=" << r.values("step").front() << ": " << validity.reason << std::endl;
             return;
         }
+        auto result = converter.convert(r);
         converted.push_back({std::move(result.mars), converted.size()});
     });
 

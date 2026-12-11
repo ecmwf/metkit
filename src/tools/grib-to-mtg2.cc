@@ -374,14 +374,6 @@ bool isDiscipline192(const long param, const bool ignoreIfMappable = true) {
            (!ignoreIfMappable || (discipline192MappableParams.find(param) == discipline192MappableParams.end()));
 }
 
-bool skipStepZero(const long param) {
-    static const std::unordered_set<long> skipStepZeroParams{49,     121,    122,    123,    201,    202,
-                                                             228026, 228027, 228028, 228057, 228058, 228222,
-                                                             228223, 228224, 228225, 228226, 228227, 228251};
-
-    return skipStepZeroParams.find(param) != skipStepZeroParams.end();
-}
-
 //----------------------------------------------------------------------------------------------------------------------
 
 void GribToMtg2Tool::execute(const CmdArgs& args) {
@@ -417,12 +409,13 @@ void GribToMtg2Tool::execute(const CmdArgs& args) {
             continue;
         }
 
-        if (codesHandle->getLong("endStep") == 0 && skipStepZero(codesHandle->getLong("paramId"))) {
-            continue;
-        }
-
         // Read the MARS/Misc dictionary from the input GRIB sample
         const auto originalMarsMisc = grib2mars.convert<eckit::LocalConfiguration>(*codesHandle);
+
+        // Skip the fields that have no counterpart after the conversion (e.g. a time window ending at step 0)
+        if (!metkit::mars2mars::isRequestValidForConversion(originalMarsMisc.mars)) {
+            continue;
+        }
 
         // Read the values from the input GRIB sample
         const std::vector<double> values = codesHandle->getDoubleArray("values");
