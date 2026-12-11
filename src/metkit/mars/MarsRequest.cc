@@ -214,8 +214,7 @@ MarsRequest::MarsRequest() : MarsRequest("retrieve") {}
 MarsRequest::MarsRequest(MarsVerb verb) : cube_(verb), verbName_(MarsLanguage::name(verb)) {}
 
 MarsRequest::MarsRequest(const std::string& verb) :
-    cube_(MarsLanguage::verb_or_default(eckit::StringTools::lower(verb))),
-    verbName_(eckit::StringTools::lower(verb)) {}
+    cube_(MarsLanguage::verb_or_default(eckit::StringTools::lower(verb))), verbName_(eckit::StringTools::lower(verb)) {}
 
 MarsRequest::MarsRequest(const std::string& verb, const std::map<std::string, std::string>& vals) : MarsRequest(verb) {
 
@@ -774,7 +773,7 @@ MarsRequest MarsRequest::expandAlternatives() const {
     };
 
     MarsRequest req(*this);
-    expand(req.data_);
+    expand(req.cube_.data_);
     for (auto& params : req.params_) {
         expand(params);
     }
