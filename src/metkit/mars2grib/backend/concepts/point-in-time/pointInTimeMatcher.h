@@ -21,6 +21,9 @@
 #include <cstddef>
 #include <exception>
 
+// Mappings
+#include "metkit/mappings/statistics/StatisticsMappings.h"
+
 // Utils
 #include "metkit/mars2grib/backend/concepts/point-in-time/pointInTimeEnum.h"
 #include "metkit/mars2grib/utils/dictionary_traits/dictionary_access_traits.h"
@@ -43,8 +46,14 @@ bool isPointInTime(const MarsDict_t& mars) {
 ///
 /// @brief Match the `pointInTime` concept variant.
 ///
-/// The matcher classifies known non-statistical, wave, satellite, and chemical
-/// parameters as `PointInTimeType::Default`.
+/// The matcher classifies instantaneous parameters as `PointInTimeType::Default`.
+/// A parameter is instantaneous if the param statistics mappings
+/// (`metkit/mappings/statistics`), generated from the ecCodes GRIB2 paramId
+/// definitions, give it no statistical processing, except for:
+/// - event probability products whose definitions carry no statistical
+///   processing but which are statistical, or whose processing depends on
+///   `timespan` (see the `statistics` matcher);
+/// - params that are not in the mappings.
 ///
 /// @tparam MarsDict_t Type of the MARS input dictionary
 /// @tparam OptDict_t  Type of the options dictionary
@@ -70,66 +79,35 @@ std::size_t pointInTimeMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         using metkit::mars2grib::utils::dict_traits::get_or_throw;
 
         const auto param = get_or_throw<long>(mars, "param");
-        if (matchAny(param, range(1, 3), 10, range(21, 23), range(26, 31), 33, 34, 43, 53, 54, 59, 60, 66, 67,
-                     range(74, 79), range(129, 138), 148, 151, 152, range(155, 157), range(159, 163), range(165, 168),
-                     172, 173, 203, 207, range(229, 232), 234, 235, 238, range(244, 248), 3020, 3031, 3067,
-                     range(3073, 3075), 129172, range(140098, 140105), 140112, 140113, range(140121, 140129),
-                     range(140131, 140134), range(140207, 140209), 140211, 140212, range(140214, 140239),
-                     range(140244, 140249), range(140252, 140254), 160198, range(162059, 162063), 162071, 162072,
-                     162093, 174096, 200199, range(210198, 210202), range(210260, 210264), range(213101, 213160),
-                     range(228001, 228003), range(228007, 228020), 228023, 228024, 228029, 228032, 228037, 228038,
-                     range(228044, 228048), 228050, 228052, range(228088, 228090), 228131, 228132, 228141, 228164,
-                     range(228217, 228221), range(228231, 228237), 229001, 229007, 260004, 260005, 260015, 260038,
-                     260048, 260109, 260121, 260123, 260132, 260199, 260242, 260255, 260260, 260289, 260290, 260292,
-                     260293, 260360, 260509, 260688, 261001, 261002, range(261014, 261016), 261018, 261023,
-                     range(262000, 262009), 262011, 262014, 262015, 262017, 262018, 262023, 262024,
-                     range(262100, 262106), range(262108, 262112), range(262113, 262116), range(262118, 262125), 262130,
-                     range(262139, 262141), 262143, 262144, range(262146, 262149), range(262500, 262502),
-                     range(262505, 262507), 262900, 262906, 262907, 300012)) {
-            return static_cast<std::size_t>(PointInTimeType::Default);
+
+        // TODO (DGOV): Add typeOfStatisticalProcessing to these param definitions
+        // Probabilities of anomalies over a time window and event probability products with average input, whose
+        // ecCodes definitions carry no typeOfStatisticalProcessing (see the `statistics` matcher)
+        if (matchAny(param, range(131001, 131005), 131009, 131010, 131020, 131021)) {
+            return compile_time_registry_engine::MISSING;
         }
 
-        // Wave products
-        if (matchAny(param, range(140114, 140120), 140251)) {
-            return static_cast<std::size_t>(PointInTimeType::Default);
-        }
-
-        // CAMS fire injection height (WMO discipline 2); UV biologically effective dose, clear-sky (WMO discipline 20)
-        if (matchAny(param, 210060, 214002, 214003)) {
-            return static_cast<std::size_t>(PointInTimeType::Default);
-        }
-
-        // Satellite products
-        if (matchAny(param, 194, range(260510, 260512))) {
-            return static_cast<std::size_t>(PointInTimeType::Default);
-        }
-
-        // Chemical products which have not been mapped
-        if (matchAny(param, range(228083, 228085))) {
-            return static_cast<std::size_t>(PointInTimeType::Default);
-        }
-
-        // Chemical products (444000, 445000: accumulated deposition, see the `statistics` matcher)
-        if (matchAny(param, range(400000, 499999)) && !matchAny(param, 444000, 445000)) {
-            if (param % 10 != 0) {
+        // TODO (DGOV): Split these params in instant and statistical variants
+        // Event probability products: point-in-time without `timespan`, minimum or maximum over a time range
+        // otherwise (see the `statistics` matcher)
+        if (matchAny(param, range(131073, 131081))) {
+            if (!isPointInTime(mars)) {
                 return compile_time_registry_engine::MISSING;
             }
             return static_cast<std::size_t>(PointInTimeType::Default);
         }
 
-        // Event probability products with instant input
-        if (matchAny(param, range(131022, 131025), 131068, 131069, range(131089, 131091), range(133093, 133098)) ||
-            (matchAny(param, range(131073, 131081)) && isPointInTime(mars))) {
+        // Params in the ecCodes GRIB2 definitions: point-in-time if they have no statistical processing
+        if (metkit::mappings::isKnownParam(param)) {
+            if (!metkit::mappings::isInstant(param)) {
+                return compile_time_registry_engine::MISSING;
+            }
             return static_cast<std::size_t>(PointInTimeType::Default);
         }
 
-        // ECMWF covariance / analysis-uncertainty paramIds (254001..254017).
-        // These are point-in-time products living on the abstractLevel
-        // (typeOfFirstFixedSurface=254) and are used with MARS type=est
-        // (individual ensemble member, PDT=1) as well as with non-ensemble
-        // analyses (PDT=0). Without this mapping, PointInTimeConcept is left
-        // inactive and Section 4 recipe selection fails with "No matching recipe".
-        if (matchAny(param, range(254001, 254017))) {
+        // TODO: Remove these?
+        // Params that are not in the mappings: ECMWF local encoding of GRIB1 params in GRIB2 (discipline 192)
+        if (matchAny(param, 129172, 200199)) {
             return static_cast<std::size_t>(PointInTimeType::Default);
         }
 
