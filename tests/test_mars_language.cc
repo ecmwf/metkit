@@ -62,7 +62,7 @@ CASE("retrieve_best_match_param_not_matching") {
 }  // namespace metkit::mars::test
 int main(int argc, char** argv) {
 
-    putenv("METKIT_LANGUAGE_STRICT_MODE=0");
+    setenv("METKIT_LANGUAGE_STRICT_MODE", "0", 1);
     auto res = eckit::testing::run_tests(argc, argv);
     unsetenv("METKIT_LANGUAGE_STRICT_MODE");
     return res;
