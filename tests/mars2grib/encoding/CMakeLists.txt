@@ -21,6 +21,7 @@ foreach( _src
         020_cluster_geopotential.cc
         021_greenhouse_gas_chem.cc
         022_enfo_ep_point_in_time_or_time_range.cc
+        023_shape_of_the_earth.cc
     )
     get_filename_component( _name "${_src}" NAME_WE )
 
