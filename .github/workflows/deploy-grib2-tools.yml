@@ -138,6 +138,10 @@ jobs:
     name: deploy as ${{ inputs.deploy }}
     runs-on: ${{ fromJSON(needs.resolve.outputs.leg)['runs-on'] }}
     environment: ${{ inputs.deploy == 'deployer' && 'deploy' || '' }}
+    # One deployer at a time across all versions: software-sync is not concurrency-safe.
+    concurrency:
+      group: ${{ inputs.deploy == 'deployer' && 'deploy-deployer' || format('deploy-citester-{0}', inputs.version) }}
+      cancel-in-progress: false
     container:
       image: eccr.ecmwf.int/private-ci-images-atos-${{ inputs.deploy }}/ubuntu24.04-hpc-runner:latest
       credentials:
