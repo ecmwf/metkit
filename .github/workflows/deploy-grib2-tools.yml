@@ -144,7 +144,8 @@ jobs:
         username: ${{ inputs.deploy == 'deployer' && secrets.ECCR_PULL_ATOS_DEPLOYER_NAME || secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
         password: ${{ inputs.deploy == 'deployer' && secrets.ECCR_PULL_ATOS_DEPLOYER_TOKEN || secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
     env:
-      SITE: ${{ fromJSON(needs.resolve.outputs.leg).site }}
+      # Not the leg's hpc-batch, which can be any cluster: software-sync copies from ac.
+      SITE: ac-batch
       TARGET: ${{ inputs.deploy }}
       VERSION: ${{ inputs.version }}
       BUILD_MODULES: ${{ needs.resolve.outputs.modules }}
@@ -252,3 +253,9 @@ jobs:
             for t in ${tools}; do command -v "${t}"; done
           fi
           EOF
+      - name: Sync it to the other clusters
+        if: ${{ inputs.deploy == 'deployer' }}
+        shell: bash
+        run: |
+          ssh -o BatchMode=yes "${SITE}" \
+            "bash -lc 'software-sync -s ac -t aa,ab,ad -p ${MODULE}/${VERSION}'"
