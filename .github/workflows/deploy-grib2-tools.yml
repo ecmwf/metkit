@@ -179,19 +179,19 @@ jobs:
           PREFIXES: ${{ steps.fetch.outputs.cmake-prefix-path }}
         run: |
           set -euo pipefail
-          install="$RUNNER_TEMP/install"
-          rm -rf "${install}"
-          mkdir -p "${install}/stack" "${install}/bin"
+          tree="$RUNNER_TEMP/deploy"
+          rm -rf "${tree}"
+          mkdir -p "${tree}/stack" "${tree}/bin"
           IFS=';' read -ra prefixes <<< "${PREFIXES}"
-          for p in "${prefixes[@]}"; do cp -a "${p}/." "${install}/stack/"; done
+          for p in "${prefixes[@]}"; do cp -a "${p}/." "${tree}/stack/"; done
           for t in ${TOOLS}; do
-            test -x "${install}/stack/bin/${t}" || { echo "::error::${t} is not in the artifact; is BUILD_GRIB2_TOOLS on?" >&2; exit 1; }
-            install -m 755 .ci/deploy/tool-wrapper.sh "${install}/bin/${t}"
+            test -x "${tree}/stack/bin/${t}" || { echo "::error::${t} is not in the artifact; is BUILD_GRIB2_TOOLS on?" >&2; exit 1; }
+            install -m 755 .ci/deploy/tool-wrapper.sh "${tree}/bin/${t}"
           done
       - name: Clear a leftover staging directory
         shell: bash
         run: |
-          ssh -o BatchMode=yes "${SITE}" bash -ls -- "${TARGET}" "${MODULE}" "${VERSION}" <<'EOF'
+          ssh -o BatchMode=yes "${SITE}" "bash -ls -- ${TARGET@Q} ${MODULE@Q} ${VERSION@Q}" <<'EOF'
           set -euo pipefail
           if [ "$1" = deployer ]; then root="/usr/local/apps/$2"; else root="${HPCPERM}/apps/$2"; fi
           rm -rf "${root}/$3.new"*
@@ -199,12 +199,12 @@ jobs:
       - uses: ecmwf/ci-infrastructure/actions/push-hpc-tree@main
         with:
           site: ${{ env.SITE }}
-          local-dir: ${{ runner.temp }}/install
+          local-dir: ${{ runner.temp }}/deploy
           remote-dir: ${{ steps.root.outputs.root }}/${{ inputs.version }}.new
       - name: Move the install into place and check it
         shell: bash
         run: |
-          ssh -o BatchMode=yes "${SITE}" bash -ls -- "${TARGET}" "${MODULE}" "${VERSION}" "${TOOLS}" "${BUILD_MODULES}" <<'EOF'
+          ssh -o BatchMode=yes "${SITE}" "bash -ls -- ${TARGET@Q} ${MODULE@Q} ${VERSION@Q} ${TOOLS@Q} ${BUILD_MODULES@Q}" <<'EOF'
           set -euo pipefail
           target=$1
           module=$2
