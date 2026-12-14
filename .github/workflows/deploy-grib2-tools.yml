@@ -9,12 +9,12 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: 'citester: a user module in its $HPCPERM, to try it; deployer: /usr/local/apps'
+        description: 'Where to install it on HPC. citester: a user module in its $HPCPERM, to try it; deployer: /usr/local/apps'
         type: choice
-        options: [citester, deployer]
-        default: citester
+        options: [none, citester, deployer]
+        default: none
       version:
-        description: 'Module version: grib1-to-grib2/<version>'
+        description: 'Module version: grib1-to-grib2/<version>; deployer replaces only *-dev'
         type: string
         default: 50r2-dev
 
@@ -133,27 +133,24 @@ jobs:
           work-dir: ${{ vars.HPC_CI_WORK_DIR }}
           remote-work-dir: ${{ vars.HPC_CI_REMOTE_WORK_DIR }}
 
-  deploy:
+  # An install in citester's $HPCPERM, to try a deployment before deployer does it for real.
+  deploy-citester:
+    if: ${{ inputs.deploy == 'citester' }}
     needs: [resolve, build]
-    name: deploy as ${{ inputs.deploy }}
+    name: deploy as citester
     runs-on: ${{ fromJSON(needs.resolve.outputs.leg)['runs-on'] }}
-    environment: ${{ inputs.deploy == 'deployer' && 'deploy' || '' }}
-    # One deployer at a time across all versions: software-sync is not concurrency-safe.
-    concurrency:
-      group: ${{ inputs.deploy == 'deployer' && 'deploy-deployer' || format('deploy-citester-{0}', inputs.version) }}
-      cancel-in-progress: false
     container:
-      image: eccr.ecmwf.int/private-ci-images-atos-${{ inputs.deploy }}/ubuntu24.04-hpc-runner:latest
+      image: eccr.ecmwf.int/private-ci-images-atos-citester/ubuntu24.04-hpc-runner:latest
       credentials:
-        username: ${{ inputs.deploy == 'deployer' && secrets.ECCR_PULL_ATOS_DEPLOYER_NAME || secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
-        password: ${{ inputs.deploy == 'deployer' && secrets.ECCR_PULL_ATOS_DEPLOYER_TOKEN || secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
-    env:
+        username: ${{ secrets.ECCR_PULL_ATOS_CITESTER_NAME }}
+        password: ${{ secrets.ECCR_PULL_ATOS_CITESTER_TOKEN }}
+    env: &deploy-env
       # Not the leg's hpc-batch, which can be any cluster: software-sync copies from ac.
       SITE: ac-batch
       TARGET: ${{ inputs.deploy }}
       VERSION: ${{ inputs.version }}
       BUILD_MODULES: ${{ needs.resolve.outputs.modules }}
-    steps:
+    steps: &deploy-steps
       - id: root
         shell: bash
         run: |
@@ -193,12 +190,16 @@ jobs:
             test -x "${tree}/stack/bin/${t}" || { echo "::error::${t} is not in the artifact; is BUILD_GRIB2_TOOLS on?" >&2; exit 1; }
             install -m 755 .ci/deploy/tool-wrapper.sh "${tree}/bin/${t}"
           done
-      - name: Clear a leftover staging directory
+      - name: Refuse an existing release, clear leftovers
         shell: bash
         run: |
           ssh -o BatchMode=yes "${SITE}" "bash -ls -- ${TARGET@Q} ${MODULE@Q} ${VERSION@Q}" <<'EOF'
           set -euo pipefail
           if [ "$1" = deployer ]; then root="/usr/local/apps/$2"; else root="${HPCPERM}/apps/$2"; fi
+          if [ "$1" = deployer ] && [[ $3 != *-dev ]] && [ -e "${root}/$3" ]; then
+            echo "::error::${root}/$3 is deployed already; only *-dev versions are replaced." >&2
+            exit 1
+          fi
           rm -rf "${root}/$3.new"*
           EOF
       - uses: ecmwf/ci-infrastructure/actions/push-hpc-tree@main
@@ -244,6 +245,9 @@ jobs:
           if [ -d "${prefix}" ]; then rm -rf "${prefix}.old"; mv "${prefix}" "${prefix}.old"; fi
           mv "${prefix}.new" "${prefix}"
           rm -rf "${prefix}.old"
+          # The umask of the CI users shuts everyone else out. A version that is never replaced is read-only.
+          chmod -R a+rX "${prefix}"
+          if [ "${target}" = deployer ] && [[ ${version} != *-dev ]]; then chmod -R a-w "${prefix}"; fi
           echo "Installed ${prefix}"
 
           if [ "${target}" = citester ]; then
@@ -262,4 +266,24 @@ jobs:
         shell: bash
         run: |
           ssh -o BatchMode=yes "${SITE}" \
-            "bash -lc 'software-sync -s ac -t aa,ab,ad -p ${MODULE}/${VERSION}'"
+            "bash -lc '/home/deploy/software-sync/bin/software-sync -s ac -t aa,ab,ad -p ${MODULE}/${VERSION}'"
+
+  # The real deployment, synced to the other clusters.
+  deploy-deployer:
+    if: ${{ inputs.deploy == 'deployer' }}
+    needs: [resolve, build]
+    name: deploy as deployer
+    runs-on: ${{ fromJSON(needs.resolve.outputs.leg)['runs-on'] }}
+    environment: deploy
+    # One at a time across all versions: software-sync is not concurrency-safe.
+    concurrency:
+      group: deploy-deployer
+      cancel-in-progress: false
+    # The deployer credentials are secrets of the deploy environment: a robot for this repo only.
+    container:
+      image: eccr.ecmwf.int/private-ci-images-atos-deployer/ubuntu24.04-hpc-runner:latest
+      credentials:
+        username: ${{ secrets.ECCR_PULL_ATOS_DEPLOYER_NAME }}
+        password: ${{ secrets.ECCR_PULL_ATOS_DEPLOYER_TOKEN }}
+    env: *deploy-env
+    steps: *deploy-steps
