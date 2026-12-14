@@ -256,6 +256,9 @@ jobs:
             cat > "${modules}/${module}/${version}.lua" <<MODULE
           prepend_path("PATH", "${prefix}/bin")
           MODULE
+            # For any developer to try it; $HPCPERM itself is opened by hand.
+            chmod a+rx "${HPCPERM}/apps" "${root}" "${modules}" "${modules}/${module}"
+            chmod a+r "${modules}/${module}/${version}.lua"
             module use "${modules}"
             module load "${module}/${version}"
             for t in ${tools}; do command -v "${t}"; done
