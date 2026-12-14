@@ -14,12 +14,6 @@
 namespace metkit::mars2grib::test {
 
 
-static const bool useGridSpec = []() {
-    const auto* value = ::getenv("ECCODES_ECKIT_GEO");
-    return value != nullptr && std::stol(value) != 0L;
-}();
-
-
 constexpr long number_of_real_coefficients(long T) {
     return (T + 1) * (T + 2);
 }
@@ -74,10 +68,6 @@ CASE("encoding") {
             const std::vector<double> vals(number_of_real_coefficients(J), 273.15);
             const auto handle = JS >= 0 ? Mars2Grib().encode(vals, mars, misc) : Mars2Grib().encode(vals, mars);
             ASSERT(handle);
-
-            if (useGridSpec) {
-                EXPECT_EQUAL(handle->getString("gridSpec"), R"({"grid":")" + grid + R"("})");
-            }
 
             EXPECT_EQUAL(handle->getLong("gridDefinitionTemplateNumber"), 50L);
             EXPECT_EQUAL(handle->getLong("dataRepresentationTemplateNumber"), 51L);

@@ -78,8 +78,7 @@ inline constexpr std::string_view shapeOfTheEarthName{"shapeOfTheEarth"};
 /// tables and registries.
 ///
 enum class ShapeOfTheEarthType : std::size_t {
-    Dummy = 0,  // Used to skip section3 resolution and delegate to gridSpec
-    Default
+    Default = 0
 };
 
 
@@ -95,7 +94,7 @@ enum class ShapeOfTheEarthType : std::size_t {
 /// The order of this list must match the intended iteration order
 /// for registry construction and diagnostics.
 ///
-using ShapeOfTheEarthList = ValueList<ShapeOfTheEarthType::Dummy, ShapeOfTheEarthType::Default>;
+using ShapeOfTheEarthList = ValueList<ShapeOfTheEarthType::Default>;
 
 
 ///
@@ -125,7 +124,6 @@ constexpr std::string_view shapeOfTheEarthTypeName();
         return NAME;                                          \
     }
 
-DEF(ShapeOfTheEarthType::Dummy, "dummy");
 DEF(ShapeOfTheEarthType::Default, "default");
 
 #undef DEF

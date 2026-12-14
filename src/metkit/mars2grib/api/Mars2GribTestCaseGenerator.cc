@@ -74,11 +74,6 @@ void applyOption(Options& opts, std::string_view key, const eckit::Value& value)
         return;
     }
 
-    if (key == "skipSection3") {
-        opts.skipSection3 = readBool(value, key);
-        return;
-    }
-
     if (key == "saveErrorStack") {
         opts.saveErrorStack = readBool(value, key);
         return;
@@ -191,10 +186,6 @@ Options readOptions(const eckit::LocalConfiguration& conf) {
 
     if (conf.has("fixMarsGrid")) {
         opts.fixMarsGrid = readBoolOption(conf, "fixMarsGrid");
-    }
-
-    if (conf.has("skipSection3")) {
-        opts.skipSection3 = readBoolOption(conf, "skipSection3");
     }
 
     if (conf.has("saveErrorStack")) {

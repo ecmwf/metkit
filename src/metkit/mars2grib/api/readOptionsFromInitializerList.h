@@ -76,11 +76,6 @@ inline void applyOption(metkit::mars2grib::Options& opts, std::string_view key, 
         return;
     }
 
-    if (key == "skipSection3") {
-        opts.skipSection3 = readBool(key, value);
-        return;
-    }
-
     if (key == "saveErrorStack") {
         opts.saveErrorStack = readBool(key, value);
         return;

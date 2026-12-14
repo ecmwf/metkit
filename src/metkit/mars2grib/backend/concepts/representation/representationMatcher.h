@@ -58,18 +58,6 @@ std::size_t representationMatcher(const MarsDict_t& mars, const OptDict_t& opt) 
         using metkit::mars2grib::utils::dict_traits::get_or_throw;
         using metkit::mars2grib::utils::dict_traits::has;
 
-        // This is used to fully delegate section3 setting to gridSpec
-        if (get_or_throw<bool>(opt, "skipSection3")) {
-            const auto marsGrid = get_or_throw<std::string>(mars, "grid");
-            const auto gridType =
-                std::unique_ptr<const eckit::geo::Grid>(eckit::geo::GridFactory::make_from_string(marsGrid))->type();
-
-            if (gridType == "sh") {
-                return static_cast<std::size_t>(RepresentationType::DummySH);
-            }
-            return static_cast<std::size_t>(RepresentationType::Dummy);
-        }
-
         const auto marsGrid = get_or_throw<std::string>(mars, "grid");
         const auto gridType = std::unique_ptr<const eckit::geo::Grid>(
                                   eckit::geo::GridFactory::build(eckit::spec::Custom{{"grid", marsGrid}}))

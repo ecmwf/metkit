@@ -96,9 +96,9 @@ inline void appendJsonString(std::string& json, std::string_view key, std::strin
 
 inline bool isBoolKey(std::string_view key) noexcept {
     return key == "applyChecks" || key == "enableOverride" || key == "enableBitsPerValueCompression" ||
-           key == "normalizeMars" || key == "normalizeMisc" || key == "fixMarsGrid" || key == "skipSection3" ||
-           key == "saveErrorStack" || key == "printErrorStackToStdErr" || key == "allowDefaultTimeIncrement" ||
-           key == "allowZeroLengthFsWindow" || key == "allowExtendedSetOfOperationsForZeroLengthFsWindow" ||
+           key == "normalizeMars" || key == "normalizeMisc" || key == "fixMarsGrid" || key == "saveErrorStack" ||
+           key == "printErrorStackToStdErr" || key == "allowDefaultTimeIncrement" || key == "allowZeroLengthFsWindow" ||
+           key == "allowExtendedSetOfOperationsForZeroLengthFsWindow" ||
            key == "allowNonEnumeratedPositiveIntegerTimespanHours" || key == "allowRedundantTimeIncrement" ||
            key == "allowMissingTimespanForInstantProduct" || key == "allowMissingTimespanForStatisticalProduct";
 }
@@ -144,10 +144,6 @@ inline bool getBoolOrThrow(const Options& opts, std::string_view key) {
 
     if (key == "fixMarsGrid") {
         return opts.fixMarsGrid;
-    }
-
-    if (key == "skipSection3") {
-        return opts.skipSection3;
     }
 
     if (key == "saveErrorStack") {
@@ -223,7 +219,6 @@ struct DictToJsonTraits<Options> {
             options_detail::appendJsonBool(json, "normalizeMars", opts.normalizeMars, true);
             options_detail::appendJsonBool(json, "normalizeMisc", opts.normalizeMisc, true);
             options_detail::appendJsonBool(json, "fixMarsGrid", opts.fixMarsGrid, true);
-            options_detail::appendJsonBool(json, "skipSection3", opts.skipSection3, true);
             options_detail::appendJsonBool(json, "saveErrorStack", opts.saveErrorStack, true);
             options_detail::appendJsonString(json, "errorStackPath", opts.errorStackPath, true);
             options_detail::appendJsonBool(json, "printErrorStackToStdErr", opts.printErrorStackToStdErr, true);

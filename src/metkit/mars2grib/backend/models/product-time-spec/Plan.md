@@ -23,7 +23,7 @@ Two pieces of prior work are already **complete and committed to the working
 tree** (do not redo):
 
 1. **`enableOptions.h` migration (DONE).** All boolean model-policy helpers
-   (`checksEnabled`, `skipSection3`, `bitsPerValueCompressionEnabled`,
+   (`checksEnabled`, `bitsPerValueCompressionEnabled`,
    `normalizeMarsEnabled`, `normalizeMiscEnabled`, `fixMarsGridEnabled`, plus
    dead `overrideEnabled`) were replaced by direct
    `get_or_throw<bool>(opt, "<key>")` trait calls. The header

@@ -30,11 +30,4 @@ foreach( _src
                       LIBS          metkit
                       NO_AS_NEEDED
     )
-
-    ecbuild_add_test( TARGET        mars2grib_test_encoding_${_name}_gridSpec
-                      SOURCES       ${_src}
-                      LIBS          metkit
-                      ENVIRONMENT   ECCODES_ECKIT_GEO=1
-                      NO_AS_NEEDED
-    )
 endforeach()

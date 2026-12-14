@@ -34,7 +34,6 @@ namespace defaults {
 inline constexpr bool saveErrorStack                  = false;
 inline constexpr const char* errorStackPath           = "./";
 inline constexpr bool printErrorStackToStdErr         = false;
-inline constexpr bool skipSection3                    = false;
 inline constexpr bool tryFixBadInput_ZeroAccumulation = true;
 inline constexpr const char* outputScheduleFile       = "";
 
@@ -82,16 +81,6 @@ struct Options {
     /// @default false
     ///
     bool printErrorStackToStdErr = defaults::printErrorStackToStdErr;
-
-    ///
-    /// @brief Skip explicit encoding of GRIB Section 3.
-    ///
-    /// When enabled, the encoder does not encode the Grid Definition Section
-    /// itself and leaves geometry handling to gridSpec/ecCodes.
-    ///
-    /// @default false
-    ///
-    bool skipSection3 = defaults::skipSection3;
 
 
     ///

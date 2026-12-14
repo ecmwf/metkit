@@ -13,8 +13,7 @@
 namespace metkit::mars2grib::test {
 
 
-// The figure is not part of the MARS grid. It is the same whether the grid is encoded by the Section 3 concepts
-// (legacy) or by gridSpec (ECCODES_ECKIT_GEO): from the parametrization, else a sphere of radius 6371229 m
+// The figure is not part of the MARS grid. It can be specified in the MISC dict, else a sphere of radius 6371229 m
 
 
 struct test_t {
