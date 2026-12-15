@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 1996- European Centre for Medium-Range Weather Forecasts (ECMWF)
 # SPDX-License-Identifier: Apache-2.0
 
-name: Deploy GRIB2 tools
+name: Deploy MTG2 tools
 
 # Deploys grib-to-mtg2 and convert-mars-request from CI's build-hpc leg with CXX_COMPILER: its
 # artifact for this commit and those of its deps, built here first only if CI has not.
