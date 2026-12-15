@@ -44,10 +44,6 @@ inline Options readOptions(const eckit::LocalConfiguration& conf) {
         opts.saveErrorStack = readBoolOption(conf, "saveErrorStack");
     }
 
-    if (conf.has("skipSection3")) {
-        opts.skipSection3 = readBoolOption(conf, "skipSection3");
-    }
-
     if (conf.has("errorStackPath")) {
         opts.errorStackPath = readStringOption(conf, "errorStackPath");
     }

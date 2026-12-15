@@ -64,10 +64,6 @@ inline Options readOptions(const eckit::LocalConfiguration& conf) {
         opts.fixMarsGrid = readBoolOption(conf, "fixMarsGrid");
     }
 
-    if (conf.has("skipSection3")) {
-        opts.skipSection3 = readBoolOption(conf, "skipSection3");
-    }
-
     if (conf.has("saveErrorStack")) {
         opts.saveErrorStack = readBoolOption(conf, "saveErrorStack");
     }

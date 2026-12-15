@@ -51,11 +51,6 @@ inline void applyOption(metkit::mars2mars::Options& opts, std::string_view key, 
         return;
     }
 
-    if (key == "skipSection3") {
-        opts.skipSection3 = readBool(key, value);
-        return;
-    }
-
     if (key == "errorStackPath") {
         opts.errorStackPath = readString(key, value);
         return;
