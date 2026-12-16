@@ -269,7 +269,7 @@ jobs:
         shell: bash
         run: |
           ssh -o BatchMode=yes "${SITE}" \
-            "bash -lc '/home/deploy/software-sync/bin/software-sync -s ac -t aa,ab,ad -p ${MODULE}/${VERSION}'"
+            "bash -lc '/home/deployer/software-sync/bin/software-sync -s ac -t aa,ab,ad -p ${MODULE}/${VERSION}'"
 
   # The real deployment, synced to the other clusters.
   deploy-deployer:
