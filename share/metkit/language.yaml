@@ -1719,6 +1719,20 @@ disseminate:
     flatten: false
     type: any
 
+
+  padding:
+    category: sink
+    flatten: false
+    type: enum
+    defaults:
+      - context:
+          _verb: [retrieve]
+          class: [ti]
+        vals: [0]
+    values:
+      - [0, none, n]
+      - [auto, automatic]
+
   _clear_defaults: [date, time, step]
 
 ##############################################################
