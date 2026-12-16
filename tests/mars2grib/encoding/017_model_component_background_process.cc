@@ -25,6 +25,7 @@
 #include <exception>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "eckit/config/LocalConfiguration.h"
@@ -171,6 +172,30 @@ CASE("IFS ocean diagnostic: mlotst010 (262113) on levtype=sfc is IFS (254) and s
         EXPECT_EQUAL(handle->getString("mars.levtype"), "sfc");
         EXPECT_EQUAL(handle->getLong("paramId"), 262113);
         EXPECT_EQUAL(handle->getString("typeOfLevel"), "mixedLayerDepthByDensity");
+    });
+}
+
+CASE("mlotst010 statistics (263113, 265113, 266113, 267113) encode on levtype=sfc and on levtype=o2d") {
+    run([] {
+        // paramId and its typeOfStatisticalProcessing
+        const std::vector<std::pair<long, long>> params = {{263113, 0}, {265113, 2}, {266113, 3}, {267113, 6}};
+
+        for (const std::string levtype : {"sfc", "o2d"}) {
+            for (const auto& [param, typeOfStatisticalProcessing] : params) {
+                auto mars = operRequest(param, levtype);
+                mars.set("step", 24);
+                mars.set("timespan", 24);
+                const auto misc = miscWithGeneratingProcessIdentifier(2);
+
+                const auto handle = encode(mars, misc);
+
+                EXPECT_EQUAL(handle->getLong("backgroundProcess"), (levtype == "sfc" ? 254 : 250));
+                EXPECT_EQUAL(handle->getString("mars.levtype"), levtype);
+                EXPECT_EQUAL(handle->getLong("paramId"), param);
+                EXPECT_EQUAL(handle->getString("typeOfLevel"), "mixedLayerDepthByDensity");
+                EXPECT_EQUAL(handle->getLong("typeOfStatisticalProcessing"), typeOfStatisticalProcessing);
+            }
+        }
     });
 }
 
