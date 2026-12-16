@@ -153,6 +153,9 @@ inline std::size_t matchSFC(const long param) {
         if (matchAny(param, 3074)) {
             return static_cast<std::size_t>(LevelType::MediumCloudLayer);
         }
+        if (matchAny(param, 262113)) {
+            return static_cast<std::size_t>(LevelType::MixedLayerDepthByDensity);
+        }
         if (matchAny(param, range(228231, 228234))) {
             return static_cast<std::size_t>(LevelType::MixedLayerParcel);
         }

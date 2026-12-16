@@ -159,6 +159,21 @@ CASE("IFS ocean diagnostic: pt300m (262144) on levtype=sfc is IFS (254) and stay
     });
 }
 
+CASE("IFS ocean diagnostic: mlotst010 (262113) on levtype=sfc is IFS (254) and stays on sfc") {
+    run([] {
+        const auto mars = operRequest(262113, "sfc");
+        const auto misc = miscWithGeneratingProcessIdentifier(2);
+
+        const auto handle = encode(mars, misc);
+
+        EXPECT_EQUAL(handle->getLong("backgroundProcess"), 254);
+        EXPECT_EQUAL(handle->getString("modelName"), "IFS");
+        EXPECT_EQUAL(handle->getString("mars.levtype"), "sfc");
+        EXPECT_EQUAL(handle->getLong("paramId"), 262113);
+        EXPECT_EQUAL(handle->getString("typeOfLevel"), "mixedLayerDepthByDensity");
+    });
+}
+
 CASE("native ocean field: t20d (262104) on levtype=o2d is nemo (250) and stays on o2d") {
     run([] {
         const auto mars = operRequest(262104, "o2d");
