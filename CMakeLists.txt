@@ -19,7 +19,15 @@ if(NOT METKIT_CONFIGS_BRANCH)
     set(METKIT_CONFIGS_BRANCH chk)
 endif()
 
+option(FETCH_DEPENDENCIES "Fetch dependencies" OFF)
+
 # eckit
+if (PROJECT_IS_TOP_LEVEL AND FETCH_DEPENDENCIES)
+    ecbuild_bundle_initialize()
+    ecbuild_bundle( PROJECT stack-deps           GIT "${GITHUB_AUTH}github.com/ecmwf/stack-dependencies"    TAG 0.1.0     UPDATE RECURSIVE)
+    ecbuild_bundle( PROJECT eckit                GIT "https://github.com/ecmwf/eckit"                       TAG 2.6.0     UPDATE)
+    ecbuild_bundle( PROJECT eccodes              GIT "https://github.com/ecmwf/eccodes"                     TAG 2.50.2    UPDATE)
+else()
 
 set( PERSISTENT_NAMESPACE "eckit" CACHE INTERNAL "" ) # needed for generating .b files for persistent support
 
