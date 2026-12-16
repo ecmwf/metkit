@@ -153,7 +153,8 @@ inline std::size_t matchSFC(const long param) {
         if (matchAny(param, 3074)) {
             return static_cast<std::size_t>(LevelType::MediumCloudLayer);
         }
-        if (matchAny(param, 262113)) {
+        // mlotst010 and its time-mean, -maximum, -minimum and -standard-deviation
+        if (matchAny(param, 262113, 263113, 265113, 266113, 267113)) {
             return static_cast<std::size_t>(LevelType::MixedLayerDepthByDensity);
         }
         if (matchAny(param, range(228231, 228234))) {
@@ -589,7 +590,7 @@ inline std::size_t matchO2D(const long param) {
             // Note: We assume that these fields already have the level encoded as soon as the paramId is set!
             return static_cast<std::size_t>(LevelType::Isothermal);
         }
-        if (matchAny(param, range(262113, 262115))) {
+        if (matchAny(param, range(262113, 262115), 263113, 265113, 266113, 267113)) {
             return static_cast<std::size_t>(LevelType::MixedLayerDepthByDensity);
         }
         if (matchAny(param, 262116)) {
