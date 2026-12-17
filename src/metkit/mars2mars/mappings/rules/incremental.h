@@ -32,12 +32,13 @@ inline std::optional<long> differenceBaseParam(const InDict_t& in) {
         return std::nullopt;
     }
 
+    // GRIB1 table 200 holds params 1-255
     const long param = get_or_throw<long>(in, "param");
-    if (param / 1000 != 200) {
+    if (param < 200001 || param > 200255) {
         return std::nullopt;
     }
 
-    return param % 1000;
+    return param - 200000;
 }
 
 /// @brief Replace the "difference" param of a model-error or increment field by its base param.
@@ -71,6 +72,9 @@ inline std::unique_ptr<InDict_t> convertDifferenceParam(const InDict_t& in) {
 }
 
 /// @brief Convert incremental fields
+///
+/// These difference params become their base param whatever the type. For type=me, 4i and eme this rule never
+/// applies: `convertDifferenceParam` has already replaced every difference param by its base param.
 template <class InDict_t, class OutDict_t, class OptDict_t>
 inline void convertIncremental(const InDict_t& in, OutDict_t& out, eckit::LocalConfiguration& misc,
                                const OptDict_t& opts) {

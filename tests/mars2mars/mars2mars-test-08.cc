@@ -274,6 +274,17 @@ CASE("type=me, 4i and eme: every difference param of table 200 is converted exac
     EXPECT(converted > 3 * 3 * 200);
 }
 
+CASE("type=me, 4i and eme: only the params of table 200 (200001-200255) are difference params") {
+    for (const std::string type : {"me", "4i", "eme"}) {
+        for (const long param : {200000L, 200256L, 200999L}) {
+            auto mars = field("elda", type, "ml", param);
+            mars.set("levelist", 1L);
+            mars.set("step", 0L);
+            EXPECT_EQUAL(metkit::mars2mars::Mars2Mars{}.convert(mars).mars.getLong("param"), param);
+        }
+    }
+}
+
 CASE("other types keep a param of table 200 that has no mapping") {
     auto mars = field("oper", "an", "ml", 200246);
     mars.set("levelist", 1L);
