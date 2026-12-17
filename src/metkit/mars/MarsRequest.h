@@ -328,6 +328,7 @@ public:  // methods
     const std::vector<Parameter>& params(Category c) const;
     [[deprecated("extract is deprecated, use data() or postproc() instead")]]
     MarsRequest extract(const std::string& category) const;
+    MarsRequest expandAlternatives() const;
 
     // void erase(const std::string& param);
 

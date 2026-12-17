@@ -89,6 +89,10 @@ std::unique_ptr<MarsRequestWrapper> MarsRequestWrapper::expand(bool inherit, boo
     return std::make_unique<MarsRequestWrapper>(std::move(expanded));
 }
 
+std::unique_ptr<MarsRequestWrapper> MarsRequestWrapper::expand_alternatives() const {
+    return std::make_unique<MarsRequestWrapper>(request_.expandAlternatives());
+}
+
 rust::String MarsRequestWrapper::to_json() const {
     std::ostringstream oss;
     eckit::JSON json(oss);
