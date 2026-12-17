@@ -13,13 +13,13 @@ namespace {
 // Analysis products of the ensemble of data assimilations carry a member `number`, so they are encoded with the
 // ensemble templates. Their `typeOfEnsembleForecast` follows the member, as for the forecast of that member.
 void checkMember(const std::string& type, long number, long expectedTypeOfEnsembleForecast,
-                 long expectedTypeOfProcessedData) {
+                 long expectedTypeOfProcessedData, const std::string& stream = "elda") {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
     eckit::LocalConfiguration mars;
     mars.set("origin", "ecmf");
     mars.set("class", "od");
-    mars.set("stream", "elda");
+    mars.set("stream", stream);
     mars.set("type", type);
     mars.set("expver", "0001");
     mars.set("grid", "N200");
@@ -38,7 +38,7 @@ void checkMember(const std::string& type, long number, long expectedTypeOfEnsemb
     const auto handle = encoder.encode(vals, mars);
 
     // MARS
-    EXPECT_EQUAL(handle->getString("stream"), "elda");
+    EXPECT_EQUAL(handle->getString("stream"), stream);
     EXPECT_EQUAL(handle->getString("type"), type);
     EXPECT_EQUAL(handle->getLong("number"), number);
     EXPECT_EQUAL(handle->getLong("anoffset"), 12);
@@ -65,6 +65,12 @@ CASE("stream=elda,type=4v: member 0 is unperturbed, the others are perturbed") {
 CASE("stream=elda,type=fc: member 0 is the control forecast, the others are perturbed forecasts") {
     checkMember("fc", 0, 5, 3);
     checkMember("fc", 50, 6, 4);
+}
+
+// Not specific to elda: a type=fc field with a member number other than 0 is a perturbed forecast in any stream
+CASE("stream=enda,type=fc: member 0 is the control forecast, the others are perturbed forecasts") {
+    checkMember("fc", 0, 5, 3, "enda");
+    checkMember("fc", 7, 6, 4, "enda");
 }
 
 int main(int argc, char** argv) {
