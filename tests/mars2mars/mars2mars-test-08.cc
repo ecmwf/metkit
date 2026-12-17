@@ -5,6 +5,7 @@
 /// and for the base param of the model-error / increment types (type=me, 4i, eme: 200xxx -> xxx).
 
 #include <string>
+#include <utility>
 
 #include "eckit/config/LocalConfiguration.h"
 #include "eckit/testing/Test.h"
@@ -131,6 +132,59 @@ CASE("convert throws for a request that is not valid for conversion") {
     mars.set("step", 0L);
     EXPECT_THROWS(metkit::mars2mars::Mars2Mars{}.convert(mars));
     EXPECT_THROWS(metkit::mars2mars::Mars2Mars{}.convert(request("228026", "0")));
+}
+
+CASE("mean2t24 (55) and mn2d24 (56) are 24h windows: not valid at step 0, timespan=24h afterwards") {
+    const std::pair<long, long> params[] = {{55L, 228004L}, {56L, 235168L}};
+    for (const auto& [legacy, converted] : params) {
+        auto atZero = field("oper", "fc", "sfc", legacy);
+        atZero.set("step", 0L);
+        const auto validity = isRequestValidForConversion(atZero);
+        EXPECT(!validity.valid);
+        EXPECT_EQUAL(validity.reason, "param=" + std::to_string(legacy) +
+                                          " is a statistic over a 24h window, and no window ends at step 0");
+        EXPECT_THROWS(metkit::mars2mars::Mars2Mars{}.convert(atZero));
+
+        // A single step and a step range (the data path) give the same field
+        auto single = field("oper", "fc", "sfc", legacy);
+        single.set("step", 24L);
+        auto range = field("oper", "fc", "sfc", legacy);
+        range.set("step", "0-24");
+        for (const auto& mars : {single, range}) {
+            EXPECT(isRequestValidForConversion(mars).valid);
+            const auto result = metkit::mars2mars::Mars2Mars{}.convert(mars);
+            EXPECT_EQUAL(result.mars.getLong("param"), converted);
+            EXPECT_EQUAL(result.mars.getString("timespan"), "24h");
+            EXPECT_EQUAL(result.mars.getLong("step"), 24L);
+        }
+    }
+}
+
+CASE("type=me, 4i and eme: the validity check judges the base param of a difference param") {
+    for (const std::string type : {"me", "4i", "eme"}) {
+        // 200121 -> 121 (mx2t6, 6h window), 200049 -> 49 (10fg, since the previous post-processing)
+        for (const long param : {200121L, 200049L}) {
+            auto atZero = field("elda", type, "sfc", param);
+            atZero.set("step", 0L);
+            EXPECT(!isRequestValidForConversion(atZero).valid);
+            EXPECT_THROWS(metkit::mars2mars::Mars2Mars{}.convert(atZero));
+        }
+
+        auto atSix = field("elda", type, "sfc", 200121);
+        atSix.set("step", 6L);
+        EXPECT(isRequestValidForConversion(atSix).valid);
+
+        // The reason names the param of the request, not the base param
+        auto named = field("elda", type, "sfc", 200121);
+        named.set("step", 0L);
+        EXPECT_EQUAL(isRequestValidForConversion(named).reason,
+                     "param=200121 is a statistic over a 6h window, and no window ends at step 0");
+    }
+
+    // Other types keep the param of table 200 as it is, so it is not a windowed statistic
+    auto other = field("oper", "an", "sfc", 200121);
+    other.set("step", 0L);
+    EXPECT(isRequestValidForConversion(other).valid);
 }
 
 CASE("type=me, 4i and eme: the difference param is replaced by its base param") {

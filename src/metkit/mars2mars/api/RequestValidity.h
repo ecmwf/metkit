@@ -28,7 +28,7 @@ struct RequestValidity {
 /// describes cannot exist after the conversion. Today that is a statistic over a time window at step 0
 /// (e.g. mx2t6 or 10fg at step 0): no window ends at step 0.
 ///
-/// The check only reads the pre-MTG2 keys (`param`, `step`, `timespan`) and needs no options. Every tool that
+/// The check only reads the pre-MTG2 keys (`type`, `param`, `step`, `timespan`) and needs no options. Every tool that
 /// converts requests or data is expected to call it before `Mars2Mars::convert`, which throws for a request that
 /// is not valid for conversion.
 ///

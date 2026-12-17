@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include "metkit/mars2mars/api/RequestValidity.h"
+#include "metkit/mars2mars/mappings/rules/incremental.h"
 #include "metkit/mars2mars/mappings/rules/windowedStatistics.h"
 #include "metkit/mars2mars/utils/dictionary_traits/dictionary_access_traits.h"
 #include "metkit/mars2mars/utils/mars2marsExceptions.h"
@@ -51,8 +52,9 @@ inline bool isFixedWindow(std::string_view timespan) {
 /// @brief Check that a pre-MTG2 request describing one field can be converted.
 ///
 /// A statistic over a time window does not exist at step 0, because no window ends there. That covers the legacy
-/// params of `windowedStatistic` (fixed windows and "since previous post-processing") and an explicit fixed
-/// `timespan`. Accumulations since the start (`fs`) and instantaneous fields keep step 0.
+/// params of `windowedStatistic` (fixed windows and "since previous post-processing"), also behind the difference
+/// param of a model-error or increment type (`differenceBaseParam`), and an explicit fixed `timespan`.
+/// Accumulations since the start (`fs`) and instantaneous fields keep step 0.
 template <class InDict_t>
 inline RequestValidity requestValidityForConversion(const InDict_t& in) {
     using metkit::mars2mars::utils::dict_traits::get_opt;
@@ -71,14 +73,16 @@ inline RequestValidity requestValidityForConversion(const InDict_t& in) {
             return {};
         }
 
-        const long param = get_or_throw<long>(in, "param");
+        // The param as the conversion rules see it: the base param of a model-error or increment field
+        const long marsParam = get_or_throw<long>(in, "param");
+        const long param     = differenceBaseParam(in).value_or(marsParam);
 
         if (const auto statistic = windowedStatistic(param)) {
             const std::string window = statistic->sinceLastPostProcessing()
                                            ? std::string{"since the previous post-processing step"}
                                            : "over a " + std::string{statistic->timespan} + " window";
-            return {false,
-                    "param=" + std::to_string(param) + " is a statistic " + window + ", and no window ends at step 0"};
+            return {false, "param=" + std::to_string(marsParam) + " is a statistic " + window +
+                               ", and no window ends at step 0"};
         }
 
         if (const auto timespan = get_opt<std::string>(in, "timespan"); timespan && isFixedWindow(*timespan)) {

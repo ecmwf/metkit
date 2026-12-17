@@ -27,6 +27,12 @@ struct WindowedStatistic {
 /// (`requestValidityForConversion`): a window cannot end at step 0, so none of these params exists at step 0.
 inline std::optional<WindowedStatistic> windowedStatistic(long param) {
     switch (param) {
+        // Mean 2t and mean 2d over the last 24 h (mean2t24, mn2d24; ECC-1806)
+        case 55:
+            return WindowedStatistic{228004, "24h"};
+        case 56:
+            return WindowedStatistic{235168, "24h"};
+
         // Max 2t
         case 121:
             return WindowedStatistic{237167, "6h"};
