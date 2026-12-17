@@ -24,6 +24,7 @@ foreach( _src
         023_shape_of_the_earth.cc
         023_elda_analysis_members.cc
         024_elda_eme_model_error.cc
+        026_enfo_em_es_type_of_processed_data.cc
     )
     get_filename_component( _name "${_src}" NAME_WE )
 

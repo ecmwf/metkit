@@ -170,6 +170,13 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                     // Index products computed from the control and the perturbed members, as well as cluster products
                     result = tables::TypeOfProcessedData::ControlAndPerturbedForecastProducts;
                 }
+                else if (marsType == "em" || marsType == "es") {
+                    // Ensemble mean and standard deviation: derived from the control and the perturbed members
+                    result = tables::TypeOfProcessedData::ControlAndPerturbedForecastProducts;
+                }
+                else if (marsType == "ep") {
+                    result = tables::TypeOfProcessedData::EventProbability;
+                }
                 else if (marsType == "efic") {
                     // EFI of the control forecast
                     result = tables::TypeOfProcessedData::ControlForecastProducts;
