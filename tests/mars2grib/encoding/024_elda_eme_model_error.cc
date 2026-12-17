@@ -6,6 +6,7 @@
 #include "eckit/config/LocalConfiguration.h"
 #include "eckit/testing/Test.h"
 #include "metkit/mars2grib/api/Mars2Grib.h"
+#include "metkit/mars2mars/api/Mars2Mars.h"
 
 namespace {
 
@@ -69,6 +70,52 @@ void checkMember(long number, long expectedTypeOfEnsembleForecast) {
 CASE("stream=elda,type=eme: local definition 45 with the 4D-Var window, member in PDT 4.1") {
     checkMember(0, 5);
     checkMember(11, 6);
+}
+
+// From the pre-MTG2 request: the difference param 200139 on a model level is converted to the base param on the soil
+// layer (mars2mars), and that request is then encoded.
+CASE("stream=elda,type=eme: the archived difference param (200139 on ml) is converted and encoded") {
+    eckit::LocalConfiguration legacy;
+    legacy.set("origin", "ecmf");
+    legacy.set("class", "od");
+    legacy.set("stream", "elda");
+    legacy.set("type", "eme");
+    legacy.set("expver", "0001");
+    legacy.set("grid", "N200");
+    legacy.set("packing", "ccsds");
+    legacy.set("param", 200139);
+    legacy.set("levtype", "ml");
+    legacy.set("levelist", 1);
+    legacy.set("date", 20261123);
+    legacy.set("time", 900);
+    legacy.set("anoffset", 12);
+    legacy.set("step", 0);
+    legacy.set("number", 11);
+    legacy.set("coeffindex", 2);
+
+    eckit::LocalConfiguration legacyMisc;
+    legacyMisc.set("numberOfFourierCoefficients", 3L);
+    legacyMisc.set("modelErrorType", 0L);
+    legacyMisc.set("lengthOfTimeWindow", 12L);
+
+    EXPECT(metkit::mars2mars::isRequestValidForConversion(legacy).valid);
+    const auto converted = metkit::mars2mars::Mars2Mars{}.convert(legacy, legacyMisc);
+
+    EXPECT_EQUAL(converted.mars.getLong("param"), 260360);
+    EXPECT_EQUAL(converted.mars.getString("levtype"), "sol");
+    EXPECT_EQUAL(converted.mars.getLong("levelist"), 1);
+
+    std::vector<double> vals(213988, 0.25);
+    const auto handle = metkit::mars2grib::Mars2Grib().encode(vals, converted.mars, converted.misc);
+
+    EXPECT_EQUAL(handle->getString("type"), "eme");
+    EXPECT_EQUAL(handle->getLong("param"), 260360);
+    EXPECT_EQUAL(handle->getString("levtype"), "sol");
+    EXPECT_EQUAL(handle->getLong("levelist"), 1);
+    EXPECT_EQUAL(handle->getLong("number"), 11);
+    EXPECT_EQUAL(handle->getLong("grib2LocalSectionNumber"), 45);
+    EXPECT_EQUAL(handle->getLong("fourierCoefficientIndex"), 2);
+    EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 0);  // Analysis
 }
 
 int main(int argc, char** argv) {

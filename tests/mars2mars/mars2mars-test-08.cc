@@ -4,10 +4,14 @@
 /// Tests for `isRequestValidForConversion` (both dictionary types, the reason, step ranges, explicit timespan)
 /// and for the base param of the model-error / increment types (type=me, 4i, eme: 200xxx -> xxx).
 
+#include <cstddef>
+#include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 
 #include "eckit/config/LocalConfiguration.h"
+#include "eckit/exception/Exceptions.h"
 #include "eckit/testing/Test.h"
 
 #include "metkit/mars/MarsRequest.h"
@@ -210,6 +214,64 @@ CASE("type=me, 4i and eme: the base param is then converted like any other (2001
         EXPECT_EQUAL(result.mars.getString("levtype"), "sol");
         EXPECT_EQUAL(result.mars.getLong("levelist"), 1L);
     }
+}
+
+CASE("type=me, 4i and eme: every difference param of table 200 is converted exactly as its base param") {
+    // Every param the rule touches (200001-200255), on a model level at step 0 and on the surface at step 6 (where
+    // the windowed statistics have a window): same validity, and then the same converted keys or the same failure
+    const auto str = [](const eckit::LocalConfiguration& config) {
+        std::ostringstream out;
+        out << config;
+        return out.str();
+    };
+
+    const auto request = [](const std::string& type, const std::string& levtype, long step, long param) {
+        auto mars = field("elda", type, levtype, param);
+        if (levtype == "ml") {
+            mars.set("levelist", 1L);
+        }
+        mars.set("step", step);
+        return mars;
+    };
+
+    const std::pair<std::string, long> contexts[] = {{"ml", 0L}, {"sfc", 0L}, {"sfc", 6L}};
+
+    std::size_t converted = 0;
+    for (const std::string type : {"me", "4i", "eme"}) {
+        for (const auto& [levtype, step] : contexts) {
+            for (long base = 1; base <= 255; ++base) {
+                const auto difference = request(type, levtype, step, 200000 + base);
+                const auto plain      = request(type, levtype, step, base);
+
+                const bool valid = isRequestValidForConversion(plain).valid;
+                EXPECT_EQUAL(isRequestValidForConversion(difference).valid, valid);
+
+                std::optional<metkit::mars2mars::Mars2MarsResult<eckit::LocalConfiguration>> expected;
+                try {
+                    expected = metkit::mars2mars::Mars2Mars{}.convert(plain);
+                }
+                catch (const eckit::Exception&) {
+                    // e.g. not valid for conversion, or no output schedule for the context
+                }
+
+                if (!expected) {
+                    EXPECT(!valid || levtype == "sfc");
+                    EXPECT_THROWS(metkit::mars2mars::Mars2Mars{}.convert(difference));
+                    continue;
+                }
+
+                EXPECT(valid);
+                const auto result = metkit::mars2mars::Mars2Mars{}.convert(difference);
+                EXPECT_EQUAL(str(result.mars), str(expected->mars));
+                EXPECT_EQUAL(str(result.misc), str(expected->misc));
+                EXPECT(result.mars.getLong("param") / 1000 != 200);
+                ++converted;
+            }
+        }
+    }
+
+    // Nearly all of them convert: the comparison above is not vacuous
+    EXPECT(converted > 3 * 3 * 200);
 }
 
 CASE("other types keep a param of table 200 that has no mapping") {
