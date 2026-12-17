@@ -41,7 +41,6 @@ inline constexpr bool enableBitsPerValueCompression = false;
 inline constexpr bool normalizeMars                 = false;
 inline constexpr bool normalizeMisc                 = false;
 inline constexpr bool fixMarsGrid                   = true;
-inline constexpr bool skipSection3                  = false;
 
 inline constexpr bool allowDefaultTimeIncrement                         = false;
 inline constexpr bool allowZeroLengthFsWindow                           = true;
@@ -143,16 +142,6 @@ struct Options {
     /// @default false
     ///
     bool fixMarsGrid = defaults::fixMarsGrid;
-
-    ///
-    /// @brief Skip explicit encoding of GRIB Section 3.
-    ///
-    /// When enabled, the encoder does not encode the Grid Definition Section
-    /// itself and leaves geometry handling to gridSpec/ecCodes.
-    ///
-    /// @default false
-    ///
-    bool skipSection3 = defaults::skipSection3;
 
     ///
     /// @brief Save the detailed API error stack to a file.

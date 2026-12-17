@@ -342,14 +342,8 @@ struct CoreOperations {
                                                    std::unique_ptr<OutDict_t> handle) {
 
         try {
-            if (metkit::mars2grib::utils::dict_traits::get_or_throw<bool>(opt, "skipSection3")) {
-                metkit::mars2grib::backend::encodeValuesGridSpec(values, mars, misc, opt, *handle);
-                return handle;
-            }
-            else {
-                metkit::mars2grib::backend::encodeValues(values, misc, opt, *handle);
-                return handle;
-            }
+            metkit::mars2grib::backend::encodeValues(values, misc, opt, *handle);
+            return handle;
         }
         catch (...) {
             const auto contextJson = [&]() {

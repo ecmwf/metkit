@@ -21,19 +21,13 @@ foreach( _src
         020_cluster_geopotential.cc
         021_greenhouse_gas_chem.cc
         022_enfo_ep_point_in_time_or_time_range.cc
+        023_shape_of_the_earth.cc
     )
     get_filename_component( _name "${_src}" NAME_WE )
 
     ecbuild_add_test( TARGET        mars2grib_test_encoding_${_name}_legacy
                       SOURCES       ${_src}
                       LIBS          metkit
-                      NO_AS_NEEDED
-    )
-
-    ecbuild_add_test( TARGET        mars2grib_test_encoding_${_name}_gridSpec
-                      SOURCES       ${_src}
-                      LIBS          metkit
-                      ENVIRONMENT   ECCODES_ECKIT_GEO=1
                       NO_AS_NEEDED
     )
 endforeach()

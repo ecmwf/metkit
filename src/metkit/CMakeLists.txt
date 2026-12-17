@@ -158,6 +158,8 @@ if ( HAVE_GRIB )
 
     set( grib_libs eccodes )
 
+    include( mappings/statistics/statistics_mappings.cmake )
+
 endif ()
 
 if ( HAVE_ODB )
