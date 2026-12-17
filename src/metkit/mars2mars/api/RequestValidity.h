@@ -34,7 +34,7 @@ struct RequestValidity {
 ///
 /// @param mars Pre-MTG2 MARS keys of one field (a single `param` and a single `step` or step range).
 /// @return `valid == true`, or `valid == false` with the reason.
-/// @throws The usual mars2mars exceptions if `param` or `step` cannot be read.
+/// @throws eckit::UserError if `param` or `step` cannot be read, as `Mars2Mars::convert` does.
 RequestValidity isRequestValidForConversion(const eckit::LocalConfiguration& mars);
 RequestValidity isRequestValidForConversion(const metkit::mars::MarsRequest& mars);
 

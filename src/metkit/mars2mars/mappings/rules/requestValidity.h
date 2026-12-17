@@ -12,6 +12,7 @@
 #include <string_view>
 
 #include "metkit/mars2mars/api/RequestValidity.h"
+#include "metkit/mars2mars/mappings/rules/common.h"
 #include "metkit/mars2mars/mappings/rules/incremental.h"
 #include "metkit/mars2mars/mappings/rules/windowedStatistics.h"
 #include "metkit/mars2mars/utils/dictionary_traits/dictionary_access_traits.h"
@@ -36,8 +37,10 @@ inline std::optional<long> endStepOf(const InDict_t& in) {
         return get_or_throw<long>(in, "step");
     }
 
-    const auto dash = stepString->rfind('-');
-    return std::stol(dash == std::string::npos ? *stepString : stepString->substr(dash + 1));
+    if (const auto range = detail::parseStepRange(*stepString)) {
+        return range->second;
+    }
+    return std::stol(*stepString);
 }
 
 /// @brief True for a fixed window of whole hours, `<n>h`.

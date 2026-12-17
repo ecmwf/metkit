@@ -74,15 +74,9 @@ inline void convertStepRangeToTimespan(const InDict_t& in, OutDict_t& out, const
         const std::string step = stepString ? *stepString : std::to_string(get_or_throw<long>(in, "step"));
 
         // Strict range detection: "<digits>-<digits>"
-        const auto dash        = step.find('-');
-        const auto isAllDigits = [](std::string_view v) {
-            return !v.empty() && std::all_of(v.begin(), v.end(), [](unsigned char c) { return std::isdigit(c) != 0; });
-        };
-        const bool isRange = dash != std::string::npos && step.find('-', dash + 1) == std::string::npos &&
-                             isAllDigits(std::string_view{step.data(), dash}) &&
-                             isAllDigits(std::string_view{step.data() + dash + 1, step.size() - dash - 1});
+        const auto range = detail::parseStepRange(step);
 
-        if (!isRange) {
+        if (!range) {
             // Single-value step: leave step untouched. Default timespan to
             // "none" only when the input has no timespan yet.
             if (!has(in, "timespan")) {
@@ -91,8 +85,7 @@ inline void convertStepRangeToTimespan(const InDict_t& in, OutDict_t& out, const
             return;
         }
 
-        const long startStep = std::stol(std::string(step, 0, dash));
-        const long endStep   = std::stol(std::string(step, dash + 1));
+        const auto [startStep, endStep] = *range;
 
         if (endStep < startStep) {
             throw Mars2marsGenericException("Invalid step range `" + step + "`: endStep < startStep (" +

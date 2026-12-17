@@ -101,11 +101,6 @@ inline const Recipe S2_R45 =
         Select<ModelErrorConcept, ModelErrorType::FourierCoefficients>
     >();
 
-//------------------------------------------------------------------------------
-// Virtual (encoder-specific) templates
-//------------------------------------------------------------------------------
-
-// DestinE Climate DT products
 // Model-error Fourier coefficients of an analysis with a 4D-Var window (e.g. stream=elda,type=eme): local definition
 // 45 carries the window keys itself, so the same template also serves the request with `anoffset`.
 inline const Recipe S2_R45_Analysis =
@@ -115,6 +110,11 @@ inline const Recipe S2_R45_Analysis =
         Select<ModelErrorConcept, ModelErrorType::FourierCoefficients>
     >();
 
+//------------------------------------------------------------------------------
+// Virtual (encoder-specific) templates
+//------------------------------------------------------------------------------
+
+// DestinE Climate DT products
 inline const Recipe S2_R1001 =
     make_recipe<1001,
         Select<MarsConcept>,

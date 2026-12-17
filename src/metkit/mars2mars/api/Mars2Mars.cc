@@ -71,11 +71,19 @@ eckit::LocalConfiguration mergeLocalConfigs(const eckit::LocalConfiguration& bas
 // -----------------------------------------------------------------------------
 
 RequestValidity isRequestValidForConversion(const eckit::LocalConfiguration& mars) {
-    return rules::impl::requestValidityForConversion(mars);
+    using metkit::mars2mars::utils::exceptions::withMars2MarsApiErrorHandling;
+
+    return withMars2MarsApiErrorHandling<RequestValidity>(
+        "isRequestValidForConversion", Options{}, [&]() { return rules::impl::requestValidityForConversion(mars); },
+        Here());
 }
 
 RequestValidity isRequestValidForConversion(const metkit::mars::MarsRequest& mars) {
-    return rules::impl::requestValidityForConversion(mars);
+    using metkit::mars2mars::utils::exceptions::withMars2MarsApiErrorHandling;
+
+    return withMars2MarsApiErrorHandling<RequestValidity>(
+        "isRequestValidForConversion", Options{}, [&]() { return rules::impl::requestValidityForConversion(mars); },
+        Here());
 }
 
 // -----------------------------------------------------------------------------
