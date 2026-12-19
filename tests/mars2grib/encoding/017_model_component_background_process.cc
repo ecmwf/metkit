@@ -181,7 +181,11 @@ CASE("mlotst010 statistics (263113, 265113, 266113, 267113) encode on levtype=sf
         const std::vector<std::pair<long, long>> params = {{263113, 0}, {265113, 2}, {266113, 3}, {267113, 6}};
 
         for (const std::string levtype : {"sfc", "o2d"}) {
-            for (const auto& [param, typeOfStatisticalProcessing] : params) {
+            // No structured binding: the EXPECT macros capture in a lambda, which icpc rejects in C++17
+            for (const auto& entry : params) {
+                const long param                       = entry.first;
+                const long typeOfStatisticalProcessing = entry.second;
+
                 auto mars = operRequest(param, levtype);
                 mars.set("step", 24);
                 mars.set("timespan", 24);
