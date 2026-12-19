@@ -30,15 +30,9 @@ inline void convertECC1806(const InDict_t& in, OutDict_t& out, eckit::LocalConfi
         // See:
         // https://github.com/ecmwf/eccodes/blob/develop/definitions/grib1/localConcepts/ecmf/paramIdForConversion.def
 
+        // 55 (mean2t24) and 56 (mn2d24) are statistics over a 24 h window: see `windowedStatistic`
+
         switch (param) {
-            case 55:
-                set_or_throw<long>(out, "param", 228004);
-                set_or_throw<std::string>(out, "timespan", "24h");
-                break;
-            case 56:
-                set_or_throw<long>(out, "param", 235168);
-                set_or_throw<std::string>(out, "timespan", "24h");
-                break;
             case 130232:
                 set_or_throw<long>(out, "param", 235135);
                 // TODO: Set timespan

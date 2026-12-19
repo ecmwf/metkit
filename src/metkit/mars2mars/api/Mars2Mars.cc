@@ -67,6 +67,26 @@ eckit::LocalConfiguration mergeLocalConfigs(const eckit::LocalConfiguration& bas
 }  // namespace
 
 // -----------------------------------------------------------------------------
+// Validity of a pre-MTG2 request for the conversion
+// -----------------------------------------------------------------------------
+
+RequestValidity isRequestValidForConversion(const eckit::LocalConfiguration& mars) {
+    using metkit::mars2mars::utils::exceptions::withMars2MarsApiErrorHandling;
+
+    return withMars2MarsApiErrorHandling<RequestValidity>(
+        "isRequestValidForConversion", Options{}, [&]() { return rules::impl::requestValidityForConversion(mars); },
+        Here());
+}
+
+RequestValidity isRequestValidForConversion(const metkit::mars::MarsRequest& mars) {
+    using metkit::mars2mars::utils::exceptions::withMars2MarsApiErrorHandling;
+
+    return withMars2MarsApiErrorHandling<RequestValidity>(
+        "isRequestValidForConversion", Options{}, [&]() { return rules::impl::requestValidityForConversion(mars); },
+        Here());
+}
+
+// -----------------------------------------------------------------------------
 // Mars2Mars construction
 // -----------------------------------------------------------------------------
 

@@ -103,7 +103,9 @@ inline void convertLocal2WMO(const InDict_t& in, OutDict_t& out, eckit::LocalCon
             case 32:
                 return setParamScale(out, misc, 228032, 100.0);
             case 174:
-                setParamScale(out, misc, 260509, 100.0);
+                // Climatological albedo has its own paramId (260701 alc, ECC-2392): same discipline, category and
+                // number as forecast albedo (260509), told apart by typeOfGeneratingProcess = 9
+                setParamScale(out, misc, 260701, 100.0);
                 set_or_throw<long>(misc, "typeOfGeneratingProcess", 9);  // Climatological
                 return;
             case 243:
