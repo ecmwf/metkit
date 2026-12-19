@@ -124,3 +124,17 @@ if( HAVE_BUILD_GRIB2_TOOLS )
         TYPE     SCRIPT
         COMMAND  convert-mars-request.sh )
 endif()
+
+ecbuild_add_test(
+    TARGET
+        mars2mars-test-09
+
+    SOURCES
+        mars2mars-test-09.cc
+
+    NO_AS_NEEDED
+
+    LIBS
+        eckit
+        metkit
+)

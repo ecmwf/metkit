@@ -80,6 +80,7 @@ enum class PackingType : std::size_t {
     Simple = 0,
     Ccsds,
     SpectralComplex,
+    Ieee,
     Default
 };
 
@@ -96,8 +97,8 @@ enum class PackingType : std::size_t {
 /// The order of this list must match the intended iteration order
 /// for registry construction and diagnostics.
 ///
-using PackingList =
-    ValueList<PackingType::Simple, PackingType::Ccsds, PackingType::SpectralComplex, PackingType::Default>;
+using PackingList = ValueList<PackingType::Simple, PackingType::Ccsds, PackingType::SpectralComplex, PackingType::Ieee,
+                              PackingType::Default>;
 
 
 ///
@@ -130,6 +131,7 @@ constexpr std::string_view packingTypeName();
 DEF(PackingType::Simple, "simple");
 DEF(PackingType::Ccsds, "ccsds");
 DEF(PackingType::SpectralComplex, "spectral_complex");
+DEF(PackingType::Ieee, "ieee");
 DEF(PackingType::Default, "default");
 
 #undef DEF
