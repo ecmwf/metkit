@@ -101,6 +101,15 @@ inline const Recipe S2_R45 =
         Select<ModelErrorConcept, ModelErrorType::FourierCoefficients>
     >();
 
+// Model-error Fourier coefficients of an analysis with a 4D-Var window (e.g. stream=elda,type=eme): local definition
+// 45 carries the window keys itself, so the same template also serves the request with `anoffset`.
+inline const Recipe S2_R45_Analysis =
+    make_recipe<45,
+        Select<MarsConcept>,
+        Select<AnalysisConcept>,
+        Select<ModelErrorConcept, ModelErrorType::FourierCoefficients>
+    >();
+
 //------------------------------------------------------------------------------
 // Virtual (encoder-specific) templates
 //------------------------------------------------------------------------------
@@ -143,6 +152,7 @@ inline const Recipes Section2Recipes{ 2,
         &S2_R38,
         &S2_R39,
         &S2_R45,
+        &S2_R45_Analysis,
         &S2_R1001,
         &S2_R1002
     }

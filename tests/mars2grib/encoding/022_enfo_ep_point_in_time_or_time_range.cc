@@ -85,6 +85,7 @@ CASE("Event Probability Products") {
             EXPECT_EQUAL(handle->getString("timespan"), test.timespan);
 
             // GRIB
+            EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 8);  // Event probability
             if (test.typeOfStatisticalProcessing) {
                 EXPECT_EQUAL(handle->getLong("typeOfStatisticalProcessing"), *test.typeOfStatisticalProcessing);
             }
