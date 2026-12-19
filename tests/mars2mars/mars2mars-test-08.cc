@@ -140,7 +140,10 @@ CASE("convert throws for a request that is not valid for conversion") {
 
 CASE("mean2t24 (55) and mn2d24 (56) are 24h windows: not valid at step 0, timespan=24h afterwards") {
     const std::pair<long, long> params[] = {{55L, 228004L}, {56L, 235168L}};
-    for (const auto& [legacy, converted] : params) {
+    for (const auto& param : params) {
+        // Named variables, not a structured binding: the EXPECT macros capture them in a lambda, which C++17 forbids
+        const long legacy    = param.first;
+        const long converted = param.second;
         auto atZero = field("oper", "fc", "sfc", legacy);
         atZero.set("step", 0L);
         const auto validity = isRequestValidForConversion(atZero);
