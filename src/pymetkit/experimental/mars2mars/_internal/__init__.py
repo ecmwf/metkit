@@ -3,7 +3,14 @@ import warnings
 
 findlibs.load("metkit")
 
-from .mars2mars_bindings import init_bindings, Mars2Mars as Mars2Mars, __mars2mars_build_version__, version_info
+from .mars2mars_bindings import (
+    init_bindings,
+    Mars2Mars as Mars2Mars,
+    RequestValidity as RequestValidity,
+    is_request_valid_for_conversion as is_request_valid_for_conversion,
+    __mars2mars_build_version__,
+    version_info,
+)
 
 init_bindings()
 
@@ -21,4 +28,4 @@ if _mars2mars_runtime_version is not None and _mars2mars_runtime_version != __ma
     )
 
 
-__all__ = ["Mars2Mars"]
+__all__ = ["Mars2Mars", "RequestValidity", "is_request_valid_for_conversion"]

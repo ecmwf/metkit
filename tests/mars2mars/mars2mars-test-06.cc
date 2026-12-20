@@ -3,8 +3,8 @@
 
 /// Tests for the timespan of the "since previous post-processing" params (10fg, mx2t, mn2t, mxtpr, mntpr):
 /// on a single step the window comes from the output schedule; a step range keeps its own window; step 0
-/// has no window and the field is flagged for dropping; accumulations keep `timespan=fs`. Also: any fixed
-/// window (`<n>h`) at step 0 is flagged for dropping.
+/// has no window, so the request is not valid for conversion; accumulations keep `timespan=fs`. Also: any fixed
+/// window (`<n>h`) at step 0 is not valid for conversion.
 
 #include <string>
 #include <utility>
@@ -48,8 +48,8 @@ metkit::mars2mars::Mars2MarsResult<eckit::LocalConfiguration> convert(const ecki
     return metkit::mars2mars::Mars2Mars{}.convert(in);
 }
 
-bool dropped(const metkit::mars2mars::Mars2MarsResult<eckit::LocalConfiguration>& result) {
-    return result.misc.getBool("dropField", false);
+bool validForConversion(const eckit::LocalConfiguration& in) {
+    return metkit::mars2mars::isRequestValidForConversion(in).valid;
 }
 
 }  // namespace
@@ -64,7 +64,7 @@ CASE("since-last-pp params on a single step: the window is the output interval (
             const auto result         = convert(operField(param, step));
             EXPECT_EQUAL(result.mars.getString("timespan"), window);
             EXPECT_EQUAL(result.mars.getLong("step"), step);
-            EXPECT(!dropped(result));
+            EXPECT(validForConversion(operField(param, step)));
         }
     }
 }
@@ -98,23 +98,24 @@ CASE("since-last-pp params: a step range keeps the window of the range (data pat
     EXPECT_EQUAL(convert(operFieldRange(201, "144-150")).mars.getString("timespan"), "6h");
 }
 
-CASE("since-last-pp params: step 0 has no window, the field is flagged for dropping") {
+CASE("since-last-pp params: step 0 has no window, the request is not valid for conversion") {
     for (const long param : sinceLastPostProcessing) {
-        const auto result = convert(operField(param, 0));
-        EXPECT(dropped(result));
+        EXPECT(!validForConversion(operField(param, 0)));
+        EXPECT(validForConversion(operField(param, 6)));
+        EXPECT_THROWS(convert(operField(param, 0)));
     }
 }
 
-CASE("since-last-pp params: step 0 is dropped even in a context without a schedule") {
+CASE("since-last-pp params: step 0 is not valid even in a context without a schedule") {
     for (const long param : sinceLastPostProcessing) {
         auto enfo = field("enfo", "pf", param, 600L);
         enfo.set("number", 1L);
         enfo.set("step", 0L);
-        EXPECT(dropped(convert(enfo)));
+        EXPECT(!validForConversion(enfo));
 
         auto lwda = field("lwda", "fc", param, 0L);
         lwda.set("step", 0L);
-        EXPECT(dropped(convert(lwda)));
+        EXPECT(!validForConversion(lwda));
     }
 }
 
@@ -150,7 +151,7 @@ CASE("accumulations since the start keep timespan=fs, including step 0") {
         for (const long step : {0L, 6L, 93L}) {
             const auto result = convert(operField(param, step));
             EXPECT_EQUAL(result.mars.getString("timespan"), "fs");
-            EXPECT(!dropped(result));
+            EXPECT(validForConversion(operField(param, step)));
         }
     }
 }
@@ -165,20 +166,21 @@ CASE("fixed-window params are unchanged") {
 CASE("instantaneous params are unchanged") {
     const auto result = convert(operField(167, 6));
     EXPECT_EQUAL(result.mars.getString("timespan"), "none");
-    EXPECT(!dropped(result));
+    EXPECT(validForConversion(operField(167, 6)));
+    EXPECT(validForConversion(operField(167, 0)));
 }
 
-CASE("fixed-window params at step 0 are flagged for dropping") {
+CASE("fixed-window params at step 0 are not valid for conversion") {
     // 6 h, 3 h and 1 h windows: mx2t6, mn2t6, 10fg6, mx2t3, mn2t3, 10fg3, mxtpr3/6, mntpr3/6, mxcap6, mxcapes6,
     // litota1/3/6, ptype most frequent / most severe (1 h, 3 h, 6 h)
     for (const long param :
          {121L,    122L,    123L,    228026L, 228027L, 228028L, 228222L, 228223L, 228224L, 228225L, 228035L,
           228036L, 228051L, 228057L, 228058L, 260320L, 260321L, 260339L, 260318L, 260319L, 260338L}) {
-        const auto atZero = convert(operField(param, 0));
-        EXPECT(dropped(atZero));
+        EXPECT(!validForConversion(operField(param, 0)));
+        EXPECT_THROWS(convert(operField(param, 0)));
 
+        EXPECT(validForConversion(operField(param, 6)));
         const auto atSix = convert(operField(param, 6));
-        EXPECT(!dropped(atSix));
         EXPECT_EQUAL(atSix.mars.getString("timespan").back(), 'h');
     }
 }
@@ -187,7 +189,7 @@ CASE("a step range ending after step 0 is kept (data path)") {
     const auto result = convert(operFieldRange(121, "0-6"));
     EXPECT_EQUAL(result.mars.getString("timespan"), "6h");
     EXPECT_EQUAL(result.mars.getLong("step"), 6L);
-    EXPECT(!dropped(result));
+    EXPECT(validForConversion(operFieldRange(121, "0-6")));
 }
 
 CASE("a legacy ep step range on enfo is kept") {
@@ -195,7 +197,7 @@ CASE("a legacy ep step range on enfo is kept") {
     ep.set("step", "0-24");
     const auto result = convert(ep);
     EXPECT_EQUAL(result.mars.getString("timespan"), "24h");
-    EXPECT(!dropped(result));
+    EXPECT(validForConversion(ep));
 }
 
 int main(int argc, char** argv) {

@@ -68,15 +68,15 @@ inline bool match_AIFSStandardSingleLoop_Shape(const ProductTimeSpecInput& input
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd" || input.marsStream == "sfdd");
-        const bool hasSeasonalLeadSemantics               = !input.step.has_value() && input.marsFcmonth.has_value();
-        const bool isNotSeasonal                          = !(hasSeasonalClassStream && hasSeasonalLeadSemantics);
-        const bool isNotSynoptic                          = !input.isSynoptic;
-        const bool sourceIncrementIsMissing               = !input.timeIncrement.has_value();
-        const bool hasDurationTimespan                    = input.timespan.kind == TimespanKind::Duration;
-        const bool hasNoStattypeBlocks                    = input.stattype.empty();
-        const bool requiresFakeDoubleLoop                 = input.requiresFakeDoubleLoopSingleLoopRepresentation;
-        const bool doesNotRequireFakeDoubleLoop           = !requiresFakeDoubleLoop;
-        const bool isNotIndexStatistics                   = !input.isIndexStatistics;
+        const bool hasSeasonalLeadSemantics     = !input.step.has_value() && input.marsFcmonth.has_value();
+        const bool isNotSeasonal                = !(hasSeasonalClassStream && hasSeasonalLeadSemantics);
+        const bool isNotSynoptic                = !input.isSynoptic;
+        const bool sourceIncrementIsMissing     = !input.timeIncrement.has_value();
+        const bool hasDurationTimespan          = input.timespan.kind == TimespanKind::Duration;
+        const bool hasNoStattypeBlocks          = input.stattype.empty();
+        const bool requiresFakeDoubleLoop       = input.requiresFakeDoubleLoopSingleLoopRepresentation;
+        const bool doesNotRequireFakeDoubleLoop = !requiresFakeDoubleLoop;
+        const bool isNotIndexStatistics         = !input.isIndexStatistics;
 
         return isAifs && isForecast && isNotSeasonal && isNotSynoptic && sourceIncrementIsMissing &&
                hasDurationTimespan && hasNoStattypeBlocks && doesNotRequireFakeDoubleLoop && isNotIndexStatistics;
@@ -283,16 +283,16 @@ inline bool check_AIFSStandardSingleLoop_Shape(
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd");
-        const bool hasSeasonalLeadSemantics               = !input.step.has_value() && input.marsFcmonth.has_value();
-        const bool isNotSeasonal                          = !(hasSeasonalClassStream && hasSeasonalLeadSemantics);
-        const bool isNotSynoptic                          = !input.isSynoptic;
-        const bool sourceIncrementIsMissing               = !input.timeIncrement.has_value();
-        const bool hasDurationTimespan                    = input.timespan.kind == TimespanKind::Duration;
-        const bool hasDurationValue                       = input.timespan.duration.has_value();
-        const bool hasNoStattypeBlocks                    = input.stattype.empty();
-        const bool requiresFakeDoubleLoop                 = input.requiresFakeDoubleLoopSingleLoopRepresentation;
-        const bool doesNotRequireFakeDoubleLoop           = !requiresFakeDoubleLoop;
-        const bool isNotIndexStatistics                   = !input.isIndexStatistics;
+        const bool hasSeasonalLeadSemantics     = !input.step.has_value() && input.marsFcmonth.has_value();
+        const bool isNotSeasonal                = !(hasSeasonalClassStream && hasSeasonalLeadSemantics);
+        const bool isNotSynoptic                = !input.isSynoptic;
+        const bool sourceIncrementIsMissing     = !input.timeIncrement.has_value();
+        const bool hasDurationTimespan          = input.timespan.kind == TimespanKind::Duration;
+        const bool hasDurationValue             = input.timespan.duration.has_value();
+        const bool hasNoStattypeBlocks          = input.stattype.empty();
+        const bool requiresFakeDoubleLoop       = input.requiresFakeDoubleLoopSingleLoopRepresentation;
+        const bool doesNotRequireFakeDoubleLoop = !requiresFakeDoubleLoop;
+        const bool isNotIndexStatistics         = !input.isIndexStatistics;
 
         if (!isAifs || !isForecast || !isNotSeasonal || !isNotSynoptic || !sourceIncrementIsMissing ||
             !hasDurationTimespan || !hasDurationValue || !hasNoStattypeBlocks || !doesNotRequireFakeDoubleLoop ||

@@ -50,8 +50,9 @@ public:
     S add(const std::string& name) {
         return add(name, [](S) {});
     }
-    /// Registers @p name. If it is a new name, @p onInsert(symbol) is called under the exclusive lock, before the symbol
-    /// can be seen by any other thread: data indexed by symbol and written there is published together with the symbol.
+    /// Registers @p name. If it is a new name, @p onInsert(symbol) is called under the exclusive lock, before the
+    /// symbol can be seen by any other thread: data indexed by symbol and written there is published together with the
+    /// symbol.
     /// @p onInsert must not throw and must not call back into this table.
     template <typename F>
     S add(const std::string& name, F&& onInsert);

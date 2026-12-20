@@ -247,10 +247,9 @@ CASE("check method: isData() & category()") {
     EXPECT(MarsLanguage::get("retrieve").category(MarsLanguage::keyword("time")) == Category::Data);
     EXPECT(MarsLanguage::get("retrieve").category(MarsLanguage::keyword("step")) == Category::Data);
     EXPECT(MarsLanguage::get("retrieve").category(MarsLanguage::keyword("number")) == Category::Data);
-    
+
     EXPECT(MarsLanguage::get("disseminate").category(MarsLanguage::keyword("accuracy")) == Category::PostProc);
     EXPECT(MarsLanguage::get("disseminate").category(MarsLanguage::keyword("grid")) == Category::PostProc);
-
 }
 
 CASE("check method: flatten()") {

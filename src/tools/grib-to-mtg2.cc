@@ -53,7 +53,6 @@ private:
     void usage(const std::string& tool) const override;
 
     bool skipDiscipline192_                          = false;
-    bool skipSection3_                               = false;
     std::optional<std::string> expver_               = std::nullopt;
     std::optional<long> generatingProcessIdentifier_ = std::nullopt;
 };
@@ -67,9 +66,6 @@ GribToMtg2Tool::GribToMtg2Tool(int argc, char** argv) : eckit::EckitTool(argc, a
     options_.push_back(
         new eckit::option::SimpleOption<bool>("skip-discipline-192", "Skip discipline 192 input messages"));
 
-    // Encoding behaviour
-    options_.push_back(new eckit::option::SimpleOption<bool>("skip-section-3", "Read and write key `gridSpec`"));
-
     // Override values
     options_.push_back(new eckit::option::SimpleOption<std::string>("expver", "Override expver"));
     options_.push_back(
@@ -78,7 +74,6 @@ GribToMtg2Tool::GribToMtg2Tool(int argc, char** argv) : eckit::EckitTool(argc, a
 
 void GribToMtg2Tool::init(const CmdArgs& args) {
     skipDiscipline192_ = args.has("skip-discipline-192");
-    skipSection3_      = args.has("skip-section-3");
 
     if (args.has("expver")) {
         std::string expver;
@@ -374,22 +369,14 @@ bool isDiscipline192(const long param, const bool ignoreIfMappable = true) {
            (!ignoreIfMappable || (discipline192MappableParams.find(param) == discipline192MappableParams.end()));
 }
 
-bool skipStepZero(const long param) {
-    static const std::unordered_set<long> skipStepZeroParams{49,     121,    122,    123,    201,    202,
-                                                             228026, 228027, 228028, 228057, 228058, 228222,
-                                                             228223, 228224, 228225, 228226, 228227, 228251};
-
-    return skipStepZeroParams.find(param) != skipStepZeroParams.end();
-}
-
 //----------------------------------------------------------------------------------------------------------------------
 
 void GribToMtg2Tool::execute(const CmdArgs& args) {
 
     // Handles to conversion libraries
-    metkit::grib2mars::Grib2Mars grib2mars{{"skipSection3", skipSection3_}};
-    metkit::mars2mars::Mars2Mars mars2mars{{"skipSection3", skipSection3_}};
-    metkit::mars2grib::Mars2Grib mars2grib{{"skipSection3", skipSection3_}};
+    metkit::grib2mars::Grib2Mars grib2mars;
+    metkit::mars2mars::Mars2Mars mars2mars;
+    metkit::mars2grib::Mars2Grib mars2grib;
 
     auto inputPath  = eckit::PathName(args(0));
     auto outputPath = eckit::PathName(args(1));
@@ -417,12 +404,13 @@ void GribToMtg2Tool::execute(const CmdArgs& args) {
             continue;
         }
 
-        if (codesHandle->getLong("endStep") == 0 && skipStepZero(codesHandle->getLong("paramId"))) {
-            continue;
-        }
-
         // Read the MARS/Misc dictionary from the input GRIB sample
         const auto originalMarsMisc = grib2mars.convert<eckit::LocalConfiguration>(*codesHandle);
+
+        // Skip the fields that have no counterpart after the conversion (e.g. a time window ending at step 0)
+        if (!metkit::mars2mars::isRequestValidForConversion(originalMarsMisc.mars)) {
+            continue;
+        }
 
         // Read the values from the input GRIB sample
         const std::vector<double> values = codesHandle->getDoubleArray("values");

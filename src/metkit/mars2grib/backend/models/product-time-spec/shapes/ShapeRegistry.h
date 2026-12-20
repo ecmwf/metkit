@@ -19,23 +19,24 @@
 /// Fake-double-loop flag | Index flag |
 /// |------------|--------|-------------|----------|------------------|------------|-----------------------------|----------------------|----------------------|
 /// | `Instant` | any | any | any | `None`, or `Missing` when allowed | empty | redundant values validated later | n/a |
-/// `false` | | `IFSStandardSingleLoop` | `IFS` | `ForecastDomain` | `false` | `Duration` | empty | explicit, missing, or
-/// defaulted | `false` | `false` | | `IFSFakeDoubleLoopSingleLoop` | `IFS` | `ForecastDomain` | `false` | `None`, or
+/// `false` | | `IFSStandardSingleLoop` | `IFS` | `ForecastDomain` | `false` | `Duration` | empty | explicit, missing,
+/// or defaulted | `false` | `false` | | `IFSFakeDoubleLoopSingleLoop` | `IFS` | `ForecastDomain` | `false` | `None`, or
 /// `Missing` when allowed | exactly one block | explicit, missing, or defaulted | `true` | `false` | |
 /// `IFSFromStartSingleLoopAtZero` | `IFS` | `ForecastDomain` | `false` | `FromStart` | empty |
 /// explicit, missing, or defaulted | n/a | `false` | | `IFSFromStartSingleLoopPositive` | `IFS` | `ForecastDomain` |
 /// `false` | `FromStart` | empty | explicit, missing, or defaulted | n/a | `false` | | `IFSSynopticSingleLoop` |
 /// `IFS` | `SynopticAnalysisDomain` | `true` | synoptic-supported source | empty | intrinsic or redundant 24h value |
-/// n/a | `false` | | `AIFSStandardSingleLoop` | `AIFS` | `ForecastDomain` | `false` | `Duration` | empty | must be missing
-/// | `false` | `false` | | `AIFSFakeDoubleLoopSingleLoop` | `AIFS` | `ForecastDomain` | `false` | `None`, or `Missing`
-/// when allowed | exactly one block | must be missing | `true` | `false` | | `AIFSFromStartSingleLoopAtZero` | `AIFS` |
-/// `ForecastDomain` | `false` | `FromStart` | empty | must be missing | n/a | `false` | | `AIFSFromStartSingleLoopPositive`
-/// | `AIFS` | `ForecastDomain` | `false` | `FromStart` | empty | must be missing | n/a | `false` | | `SeasonalSingleLoop` |
-/// any | `SeasonalForecastDomain` | `false` | `None`, or `Missing` when allowed | empty | explicit, missing, or
-/// defaulted | n/a | `false` | | `SeasonalMultiloop` | any | `SeasonalForecastDomain` | `false` | `Duration` | one or more
-/// blocks | explicit, missing, or defaulted | n/a | `false` | | `IFSStandardMultiLoop` | `IFS` | `ForecastDomain` | `false`
-/// | `Duration` | one or more blocks | explicit, missing, or defaulted | n/a | `false` | | `IFSFakeSingleLoopDoubleLoop` |
-/// `IFS` | `ForecastDomain` | `false` | `Duration` | empty | explicit, missing, or defaulted | `false` | `true` |
+/// n/a | `false` | | `AIFSStandardSingleLoop` | `AIFS` | `ForecastDomain` | `false` | `Duration` | empty | must be
+/// missing | `false` | `false` | | `AIFSFakeDoubleLoopSingleLoop` | `AIFS` | `ForecastDomain` | `false` | `None`, or
+/// `Missing` when allowed | exactly one block | must be missing | `true` | `false` | | `AIFSFromStartSingleLoopAtZero`
+/// | `AIFS` | `ForecastDomain` | `false` | `FromStart` | empty | must be missing | n/a | `false` | |
+/// `AIFSFromStartSingleLoopPositive` | `AIFS` | `ForecastDomain` | `false` | `FromStart` | empty | must be missing |
+/// n/a | `false` | | `SeasonalSingleLoop` | any | `SeasonalForecastDomain` | `false` | `None`, or `Missing` when
+/// allowed | empty | explicit, missing, or defaulted | n/a | `false` | | `SeasonalMultiloop` | any |
+/// `SeasonalForecastDomain` | `false` | `Duration` | one or more blocks | explicit, missing, or defaulted | n/a |
+/// `false` | | `IFSStandardMultiLoop` | `IFS` | `ForecastDomain` | `false` | `Duration` | one or more blocks |
+/// explicit, missing, or defaulted | n/a | `false` | | `IFSFakeSingleLoopDoubleLoop` | `IFS` | `ForecastDomain` |
+/// `false` | `Duration` | empty | explicit, missing, or defaulted | `false` | `true` |
 ///
 /// @ingroup mars2grib_product_time_spec_shapes
 ///

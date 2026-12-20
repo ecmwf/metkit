@@ -400,7 +400,8 @@ void Rule::write(std::ofstream& out) const {
     }
     metkit::mars::write16(out, param2paramid_.size());
     for (const auto& [number, id] : param2paramid_) {
-        metkit::mars::write16(out, static_cast<uint16_t>(number));  // 16 bits are enough since it is only storing 3 decimal digits
+        metkit::mars::write16(
+            out, static_cast<uint16_t>(number));  // 16 bits are enough since it is only storing 3 decimal digits
         metkit::mars::write32(out, id);
     }
 }

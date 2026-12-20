@@ -30,11 +30,11 @@ public:
 //----------------------------------------------------------------------------------------------------------------------
 
 TypeRange::TypeRange(const std::string& type, MarsKeyword key, const eckit::Value& vals) : Type(type, key, vals) {
-    toByList_ = std::make_unique<TypeToByList<StepRange, ExtendedTime>>(*this, vals);
+    toByList_        = std::make_unique<TypeToByList<StepRange, ExtendedTime>>(*this, vals);
     flags_[Multiple] = true;
 }
 TypeRange::TypeRange(const std::string& type, MarsKeyword key, MMapFileReader& file) : Type(type, key, file) {
-    toByList_ = std::make_unique<TypeToByList<StepRange, ExtendedTime>>(*this, file);
+    toByList_        = std::make_unique<TypeToByList<StepRange, ExtendedTime>>(*this, file);
     flags_[Multiple] = true;
 }
 

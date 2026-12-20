@@ -35,32 +35,6 @@ namespace metkit::mars2mars {
 
 namespace {
 
-/// @brief Apply environment side effects implied by a set of options.
-///
-/// When `skipSection3` is enabled the encoder delegates geometry handling to
-/// gridSpec/ecCodes, which requires ecCodes to be configured with eckit_geo
-/// support enabled. This is controlled by the `ECCODES_ECKIT_GEO` environment
-/// variable.
-Options checkEnvironment(Options opts) {
-    const auto eccodesEckitGeoValue = []() {
-        const auto* value = ::getenv("ECCODES_ECKIT_GEO");
-        return value != nullptr && std::stol(value) != 0L;
-    }();
-
-    if (opts.skipSection3 && !eccodesEckitGeoValue) {
-        throw eckit::UserError(
-            "Environment variable `ECCODES_ECKIT_GEO` must be set to \"1\" or \"2\" when option `skipSection3` is "
-            "enabled!",
-            Here());
-    }
-
-    if (!opts.skipSection3 && eccodesEckitGeoValue) {
-        opts.skipSection3 = true;
-    }
-
-    return opts;
-}
-
 eckit::LocalConfiguration mergeLocalConfigs(const eckit::LocalConfiguration& base,
                                             const eckit::LocalConfiguration& overwrite) {
     eckit::LocalConfiguration result{base};
@@ -93,17 +67,37 @@ eckit::LocalConfiguration mergeLocalConfigs(const eckit::LocalConfiguration& bas
 }  // namespace
 
 // -----------------------------------------------------------------------------
+// Validity of a pre-MTG2 request for the conversion
+// -----------------------------------------------------------------------------
+
+RequestValidity isRequestValidForConversion(const eckit::LocalConfiguration& mars) {
+    using metkit::mars2mars::utils::exceptions::withMars2MarsApiErrorHandling;
+
+    return withMars2MarsApiErrorHandling<RequestValidity>(
+        "isRequestValidForConversion", Options{}, [&]() { return rules::impl::requestValidityForConversion(mars); },
+        Here());
+}
+
+RequestValidity isRequestValidForConversion(const metkit::mars::MarsRequest& mars) {
+    using metkit::mars2mars::utils::exceptions::withMars2MarsApiErrorHandling;
+
+    return withMars2MarsApiErrorHandling<RequestValidity>(
+        "isRequestValidForConversion", Options{}, [&]() { return rules::impl::requestValidityForConversion(mars); },
+        Here());
+}
+
+// -----------------------------------------------------------------------------
 // Mars2Mars construction
 // -----------------------------------------------------------------------------
 
 /// @brief Default construct a Mars2Mars converter.
-Mars2Mars::Mars2Mars() : opts_{checkEnvironment({})} {}
+Mars2Mars::Mars2Mars() : opts_{{}} {}
 
-Mars2Mars::Mars2Mars(const Options& opts) : opts_{checkEnvironment(opts)} {}
+Mars2Mars::Mars2Mars(const Options& opts) : opts_{opts} {}
 
-Mars2Mars::Mars2Mars(const eckit::LocalConfiguration& opts) : opts_{checkEnvironment(detail::readOptions(opts))} {}
+Mars2Mars::Mars2Mars(const eckit::LocalConfiguration& opts) : opts_{detail::readOptions(opts)} {}
 
-Mars2Mars::Mars2Mars(OptionList opts) : opts_{checkEnvironment(detail::readOptions(opts))} {}
+Mars2Mars::Mars2Mars(OptionList opts) : opts_{detail::readOptions(opts)} {}
 
 
 /// @brief Convert an `eckit::LocalConfiguration` request.

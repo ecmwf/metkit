@@ -90,6 +90,22 @@ CASE("bitsPerValue=24") {
     EXPECT_EQUAL(handle->getLong("bitsPerValue"), 24);
 }
 
+CASE("bitsPerValue=12 (simple packing)") {
+    auto encoder = metkit::mars2grib::Mars2Grib();
+
+    auto customMars = mars;
+    customMars.set("packing", "simple");
+
+    eckit::LocalConfiguration misc;
+    misc.set("bitsPerValue", 12);
+
+    const auto handle = encoder.encode(randomTemps, customMars, misc);
+
+    // GRIB
+    EXPECT_EQUAL(handle->getString("packingType"), "grid_simple");
+    EXPECT_EQUAL(handle->getLong("bitsPerValue"), 12);
+}
+
 CASE("bitsPerValue=8 (default for cloud cover)") {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
@@ -106,7 +122,7 @@ CASE("bitsPerValue=24 (default for 210001 to 227999 range)") {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
     auto customMars = mars;
-    customMars.set("param", 210186);  // UV visible albedo for direct radiation
+    customMars.set("param", 210201);  // UV visible albedo for direct radiation, isotropic component
     customMars.set("levtype", "sfc");
     customMars.remove("levelist");
 

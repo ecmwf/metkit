@@ -25,7 +25,7 @@ Add the crate to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-metkit = "1.23"
+metkit = "1.24"
 ```
 
 The default `vendored` feature builds the metkit C++ library (and its eckit

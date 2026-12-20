@@ -63,10 +63,10 @@ const eckit::StringDict& MarsRequestHandle::stats() const {
 
 eckit::Length MarsRequestHandle::openForRead() {
     static const MarsVerb retrieve = MarsLanguage::verb("retrieve");
-    static const MarsVerb stage = MarsLanguage::verb("stage");
-    static const MarsVerb list = MarsLanguage::verb("list");
-    static const MarsVerb get = MarsLanguage::verb("get");
-    
+    static const MarsVerb stage    = MarsLanguage::verb("stage");
+    static const MarsVerb list     = MarsLanguage::verb("list");
+    static const MarsVerb get      = MarsLanguage::verb("get");
+
     eckit::Log::info() << "MarsRequestHandle::openForRead[" << request_ << "]" << std::endl;
 
     ASSERT(!opened_);

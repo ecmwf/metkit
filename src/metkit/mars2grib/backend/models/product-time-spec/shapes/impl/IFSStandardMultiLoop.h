@@ -62,8 +62,8 @@ inline bool match_IFSStandardMultiLoop_Shape(const ProductTimeSpecInput& input) 
 
     try {
         const bool isNotIndexStatistics = !input.isIndexStatistics;
-        const bool isIfs      = input.regime == SimulationRegime::IFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isIfs                = input.regime == SimulationRegime::IFS;
+        const bool isForecast           = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd" || input.marsStream == "sfdd");
@@ -346,8 +346,8 @@ inline bool check_IFSStandardMultiLoop_Shape(
         }
 
         const bool isNotIndexStatistics = !input.isIndexStatistics;
-        const bool isIfs      = input.regime == SimulationRegime::IFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isIfs                = input.regime == SimulationRegime::IFS;
+        const bool isForecast           = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd");

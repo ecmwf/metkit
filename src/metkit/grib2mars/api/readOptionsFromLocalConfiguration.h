@@ -52,10 +52,6 @@ inline Options readOptions(const eckit::LocalConfiguration& conf) {
         opts.printErrorStackToStdErr = readBoolOption(conf, "printErrorStackToStdErr");
     }
 
-    if (conf.has("skipSection3")) {
-        opts.skipSection3 = readBoolOption(conf, "skipSection3");
-    }
-
     if (conf.has("tryFixBadInput_ZeroAccumulation")) {
         opts.tryFixBadInput_ZeroAccumulation = readBoolOption(conf, "tryFixBadInput_ZeroAccumulation");
     }

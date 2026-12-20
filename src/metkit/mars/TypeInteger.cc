@@ -129,11 +129,11 @@ public:
 
     TypeToByListInt(const std::string& type, MarsKeyword key, const eckit::Value& settings) :
         TypeInteger(type, key, settings) {
-        toByList_ = std::make_unique<TypeToByList<long, long>>(*this, settings);
+        toByList_        = std::make_unique<TypeToByList<long, long>>(*this, settings);
         flags_[Multiple] = true;
     }
     TypeToByListInt(const std::string& name, MarsKeyword key, MMapFileReader& file) : TypeInteger(name, key, file) {
-        toByList_ = std::make_unique<TypeToByList<long, long>>(*this, file);
+        toByList_        = std::make_unique<TypeToByList<long, long>>(*this, file);
         flags_[Multiple] = true;
     }
 

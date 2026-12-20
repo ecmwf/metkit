@@ -66,4 +66,3 @@ void writeStringSet(std::ofstream& file, const std::set<std::string>& s);
 void writeStringVector(std::ofstream& file, const std::vector<std::string>& v);
 
 }  // namespace metkit::mars
-

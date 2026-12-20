@@ -194,12 +194,13 @@ class TypesFactory;
 class Type {  // : public std::enable_shared_from_this<Type> {
 
 public:
-    constexpr static uint8_t Flatten = 0;
-    constexpr static uint8_t Multiple = 1;
+
+    constexpr static uint8_t Flatten    = 0;
+    constexpr static uint8_t Multiple   = 1;
     constexpr static uint8_t Duplicates = 2;
-    constexpr static uint8_t Uppercase = 3;
-    constexpr static uint8_t FirstRule = 4;
-    constexpr static uint8_t HasGroups = 5;
+    constexpr static uint8_t Uppercase  = 3;
+    constexpr static uint8_t FirstRule  = 4;
+    constexpr static uint8_t HasGroups  = 5;
 
 public:  // methods
 

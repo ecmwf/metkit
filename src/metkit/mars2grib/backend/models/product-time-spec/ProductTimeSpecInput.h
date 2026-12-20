@@ -408,12 +408,12 @@ ProductTimeSpecInput make_ProductTimeSpecInput_or_throw(
         input.requiresFakeDoubleLoopSingleLoopRepresentation =
             requiresFakeDoubleLoopSingleLoopRepresentation_or_throw(mars, par, opt);
         input.isIndexStatistics = isIndexStatistics(input.marsParamId);
-        input.marsYear    = deductions::resolve_Year_opt(mars, par, opt);
-        input.marsMonth   = deductions::resolve_Month_opt(mars, par, opt);
-        input.marsDate    = deductions::resolve_Date_opt(mars, par, opt);
-        input.marsTime    = deductions::resolve_Time_opt(mars, par, opt);
-        input.marsHdate   = deductions::resolve_Hdate_opt(mars, par, opt);
-        input.marsFcmonth = deductions::resolve_Fcmonth_opt(mars, par, opt);
+        input.marsYear          = deductions::resolve_Year_opt(mars, par, opt);
+        input.marsMonth         = deductions::resolve_Month_opt(mars, par, opt);
+        input.marsDate          = deductions::resolve_Date_opt(mars, par, opt);
+        input.marsTime          = deductions::resolve_Time_opt(mars, par, opt);
+        input.marsHdate         = deductions::resolve_Hdate_opt(mars, par, opt);
+        input.marsFcmonth       = deductions::resolve_Fcmonth_opt(mars, par, opt);
 
         input.step          = deductions::resolve_Step_opt(mars, par, opt);
         input.timespan      = deductions::resolve_Timespan_or_throw(mars, par, opt);

@@ -81,11 +81,11 @@ class TypeToByListFloat : public TypeFloat {
 public:
 
     TypeToByListFloat(const std::string& type, MarsKeyword key, const eckit::Value& val) : TypeFloat(type, key, val) {
-        toByList_ = std::make_unique<TypeToByList<float, float>>(*this, val);
+        toByList_        = std::make_unique<TypeToByList<float, float>>(*this, val);
         flags_[Multiple] = true;
     }
     TypeToByListFloat(const std::string& type, MarsKeyword key, MMapFileReader& file) : TypeFloat(type, key, file) {
-        toByList_ = std::make_unique<TypeToByList<float, float>>(*this, file);
+        toByList_        = std::make_unique<TypeToByList<float, float>>(*this, file);
         flags_[Multiple] = true;
     }
 

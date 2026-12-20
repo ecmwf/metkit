@@ -86,8 +86,6 @@ enum class RepresentationType : std::size_t {
     Healpix,
     Orca,
     Fesom,
-    Dummy,    // Used to skip section3 resolution and delegate to gridSpec
-    DummySH,  // Special case for spherical harmonics
     Default
 };
 
@@ -104,11 +102,10 @@ enum class RepresentationType : std::size_t {
 /// The order of this list must match the intended iteration order
 /// for registry construction and diagnostics.
 ///
-using RepresentationList =
-    ValueList<RepresentationType::Latlon, RepresentationType::RegularGaussian, RepresentationType::ReducedGaussian,
-              RepresentationType::SphericalHarmonics, RepresentationType::GeneralUnstructured,
-              RepresentationType::Healpix, RepresentationType::Orca, RepresentationType::Fesom,
-              RepresentationType::Dummy, RepresentationType::DummySH, RepresentationType::Default>;
+using RepresentationList = ValueList<RepresentationType::Latlon, RepresentationType::RegularGaussian,
+                                     RepresentationType::ReducedGaussian, RepresentationType::SphericalHarmonics,
+                                     RepresentationType::GeneralUnstructured, RepresentationType::Healpix,
+                                     RepresentationType::Orca, RepresentationType::Fesom, RepresentationType::Default>;
 
 
 ///
@@ -146,8 +143,6 @@ DEF(RepresentationType::GeneralUnstructured, "generalUnstructured");
 DEF(RepresentationType::Healpix, "healpix");
 DEF(RepresentationType::Orca, "orca");
 DEF(RepresentationType::Fesom, "fesom");
-DEF(RepresentationType::Dummy, "dummy");
-DEF(RepresentationType::DummySH, "dummySH");
 DEF(RepresentationType::Default, "default");
 
 #undef DEF

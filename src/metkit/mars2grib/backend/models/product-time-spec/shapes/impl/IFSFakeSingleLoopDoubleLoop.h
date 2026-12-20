@@ -64,8 +64,8 @@ inline bool match_IFSFakeSingleLoopDoubleLoop_Shape(const ProductTimeSpecInput& 
 
     try {
         const bool hasIndexType = input.marsType == "efi" || input.marsType == "efic" || input.marsType == "sot";
-        const bool isIfs      = input.regime == SimulationRegime::IFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isIfs        = input.regime == SimulationRegime::IFS;
+        const bool isForecast   = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd" || input.marsStream == "sfdd");
@@ -354,8 +354,8 @@ inline bool check_IFSFakeSingleLoopDoubleLoop_Shape(
         }
 
         const bool hasIndexType = input.marsType == "efi" || input.marsType == "efic" || input.marsType == "sot";
-        const bool isIfs      = input.regime == SimulationRegime::IFS;
-        const bool isForecast = input.simulationType == SimulationType::Forecast;
+        const bool isIfs        = input.regime == SimulationRegime::IFS;
+        const bool isForecast   = input.simulationType == SimulationType::Forecast;
         const bool hasSeasonalClassStream =
             (input.marsClass == "od" || input.marsClass == "rd" || input.marsClass == "c3") &&
             (input.marsStream == "sfmd" || input.marsStream == "shmd");
