@@ -158,6 +158,7 @@ inline constexpr Entry<MarsDict_t, ParDict_t, OptDict_t, OutDict_t> Sec4Reg[] = 
 template <class MarsDict_t, class ParDict_t, class OptDict_t, class OutDict_t>
 inline constexpr Entry<MarsDict_t, ParDict_t, OptDict_t, OutDict_t> Sec5Reg[] = {
     {0, &allocateTemplateNumber5<5, 0, MarsDict_t, ParDict_t, OptDict_t, OutDict_t>},
+    {4, &allocateTemplateNumber5<5, 4, MarsDict_t, ParDict_t, OptDict_t, OutDict_t>},
     {42, &allocateTemplateNumber5<5, 42, MarsDict_t, ParDict_t, OptDict_t, OutDict_t>},
     {51, &allocateTemplateNumber5<5, 51, MarsDict_t, ParDict_t, OptDict_t, OutDict_t>}};
 
