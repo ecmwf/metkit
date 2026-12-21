@@ -143,8 +143,15 @@ inline StatisticsProductTimeSpec build_StatisticsProductTimeSpec_or_throw(
             out.typeOfTimeIncrement.push_back(static_cast<long>(window.typeOfTimeIncrement));
             out.indicatorOfUnitForTimeRange.push_back(static_cast<long>(window.timeRange.unit));
             out.lengthOfTimeRange.push_back(window.timeRange.length);
-            out.indicatorOfUnitForTimeIncrement.push_back(static_cast<long>(window.timeIncrement.unit));
-            out.lengthOfTimeIncrement.push_back(window.timeIncrement.length);
+            // The model carries the increment in seconds. Write whole hours as hours (e.g. the hourly ecPoint
+            // increment); anything else (e.g. a 450 s model time step) stays in seconds.
+            auto timeIncrement = window.timeIncrement;
+            if (timeIncrement.unit == tables::TimeUnit::Second && timeIncrement.length > 0 &&
+                timeIncrement.length % 3600L == 0) {
+                timeIncrement = deductions::TimeDuration{timeIncrement.length / 3600L, tables::TimeUnit::Hour};
+            }
+            out.indicatorOfUnitForTimeIncrement.push_back(static_cast<long>(timeIncrement.unit));
+            out.lengthOfTimeIncrement.push_back(timeIncrement.length);
         }
 
         return out;

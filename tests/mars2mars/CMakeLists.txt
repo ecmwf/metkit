@@ -88,6 +88,34 @@ ecbuild_add_test(
         metkit
 )
 
+ecbuild_add_test(
+    TARGET
+        mars2mars-test-07
+
+    SOURCES
+        mars2mars-test-07.cc
+
+    NO_AS_NEEDED
+
+    LIBS
+        eckit
+        metkit
+)
+
+ecbuild_add_test(
+    TARGET
+        mars2mars-test-08
+
+    SOURCES
+        mars2mars-test-08.cc
+
+    NO_AS_NEEDED
+
+    LIBS
+        eckit
+        metkit
+)
+
 if( HAVE_BUILD_GRIB2_TOOLS )
     ecbuild_configure_file( convert-mars-request.sh.in convert-mars-request.sh @ONLY )
 
@@ -96,3 +124,17 @@ if( HAVE_BUILD_GRIB2_TOOLS )
         TYPE     SCRIPT
         COMMAND  convert-mars-request.sh )
 endif()
+
+ecbuild_add_test(
+    TARGET
+        mars2mars-test-09
+
+    SOURCES
+        mars2mars-test-09.cc
+
+    NO_AS_NEEDED
+
+    LIBS
+        eckit
+        metkit
+)

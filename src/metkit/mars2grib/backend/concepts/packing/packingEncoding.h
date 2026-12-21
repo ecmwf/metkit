@@ -186,6 +186,16 @@ void PackingOp(const MarsDict_t& mars, const ParDict_t& par, const OptDict_t& op
                 set_or_throw<long>(out, "subSetM", subSetTruncation);
                 set_or_throw<long>(out, "TS", (subSetTruncation + 1) * (subSetTruncation + 2));
             }
+
+            if constexpr (Variant == PackingType::Ieee) {
+
+                // Check sample structure
+                validation::match_DataRepresentationTemplateNumber_or_throw(opt, out, {4});
+
+                // IEEE 32-bit floating point (Code Table 5.7): values are stored as they are, with no reference
+                // value or scale factors. Needed for fields whose values are codes (ecPoint weather types).
+                set_or_throw<long>(out, "precision", 1L);
+            }
         }
         catch (...) {
             MARS2GRIB_CONCEPT_RETHROW(packing, "Unable to set `packing` concept...");

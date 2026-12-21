@@ -25,6 +25,12 @@ inline const Recipe S5_R0 =
         Select<PackingConcept, PackingType::Simple>
     >();
 
+// IEEE floating point
+inline const Recipe S5_R4 =
+    make_recipe<4,
+        Select<PackingConcept, PackingType::Ieee>
+    >();
+
 // CCSDS compression
 inline const Recipe S5_R42 =
     make_recipe<42,
@@ -44,6 +50,7 @@ inline const Recipe S5_R51 =
 inline const Recipes Section5Recipes{ 5,
     std::vector<const Recipe*>{
         &S5_R0,
+        &S5_R4,
         &S5_R42,
         &S5_R51
     }

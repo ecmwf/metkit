@@ -5,6 +5,8 @@
 /// @brief Conversion rules used by the mars2mars mapper.
 #pragma once
 
+#include <string>
+
 #include "eckit/config/LocalConfiguration.h"
 #include "metkit/mars2mars/mappings/Mars2MarsReturnValue.h"
 #include "metkit/mars2mars/mappings/rules/common.h"
@@ -61,6 +63,12 @@ inline void convertLocal2WMO(const InDict_t& in, OutDict_t& out, eckit::LocalCon
             case 143:
                 return setParamScale(out, misc, 228143, 1000.0);
             case 228:
+                // ecPoint weather types (type=gwt) are archived under the precipitation parameter, but their
+                // values are codes read digit by digit, not amounts: map the parameter, do not scale the values
+                if (get_or_throw<std::string>(in, "type") == "gwt") {
+                    set_or_throw<long>(out, "param", 228228);
+                    return;
+                }
                 return setParamScale(out, misc, 228228, 1000.0);
 
             // Runoff water (m -> kg m-2)
@@ -103,7 +111,9 @@ inline void convertLocal2WMO(const InDict_t& in, OutDict_t& out, eckit::LocalCon
             case 32:
                 return setParamScale(out, misc, 228032, 100.0);
             case 174:
-                setParamScale(out, misc, 260509, 100.0);
+                // Climatological albedo has its own paramId (260701 alc, ECC-2392): same discipline, category and
+                // number as forecast albedo (260509), told apart by typeOfGeneratingProcess = 9
+                setParamScale(out, misc, 260701, 100.0);
                 set_or_throw<long>(misc, "typeOfGeneratingProcess", 9);  // Climatological
                 return;
             case 243:

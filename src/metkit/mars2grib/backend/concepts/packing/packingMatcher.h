@@ -65,6 +65,9 @@ std::size_t packingMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         if (packing == "complex") {
             return static_cast<std::size_t>(PackingType::SpectralComplex);
         }
+        if (packing == "ieee") {
+            return static_cast<std::size_t>(PackingType::Ieee);
+        }
 
         throw Mars2GribMatcherException{"Unknown value \"" + packing + "\" for mars keyword \"packing\"!", Here()};
     }

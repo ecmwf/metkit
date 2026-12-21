@@ -152,7 +152,7 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                 result = tables::TypeOfProcessedData::MlBasedForecast;
             }
             else {  // Mars type for everything else
-                if (marsType == "an" || marsType == "me" || marsType == "4i") {
+                if (marsType == "an" || marsType == "me" || marsType == "eme" || marsType == "4i" || marsType == "4v") {
                     result = tables::TypeOfProcessedData::AnalysisProducts;
                 }
                 else if (marsType == "ssd") {
@@ -170,11 +170,22 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                     // Index products computed from the control and the perturbed members, as well as cluster products
                     result = tables::TypeOfProcessedData::ControlAndPerturbedForecastProducts;
                 }
+                else if (marsType == "em" || marsType == "es") {
+                    // Ensemble mean and standard deviation: derived from the control and the perturbed members
+                    result = tables::TypeOfProcessedData::ControlAndPerturbedForecastProducts;
+                }
+                else if (marsType == "ep") {
+                    result = tables::TypeOfProcessedData::EventProbability;
+                }
                 else if (marsType == "efic") {
                     // EFI of the control forecast
                     result = tables::TypeOfProcessedData::ControlForecastProducts;
                 }
                 else if (marsType == "icp") {
+                    result = tables::TypeOfProcessedData::PerturbedForecastProducts;
+                }
+                else if (marsType == "fc" && has(mars, "number") && get_or_throw<long>(mars, "number") != 0) {
+                    // Forecast of a perturbed ensemble member (e.g. stream=elda): member 0 is the control
                     result = tables::TypeOfProcessedData::PerturbedForecastProducts;
                 }
                 else if (marsType == "fc" || marsType == "cf") {

@@ -169,4 +169,20 @@ PYBIND11_MODULE(mars2mars_bindings, m) {
 
                              return std::pair(to_dict(result.mars), to_dict(result.misc));
                          });
+
+    // Outcome of is_request_valid_for_conversion: falsy when the field has no counterpart after the conversion
+    py::class_<metkit::mars2mars::RequestValidity>(m, "RequestValidity")
+        .def_readonly("valid", &metkit::mars2mars::RequestValidity::valid)
+        .def_readonly("reason", &metkit::mars2mars::RequestValidity::reason)
+        .def("__bool__", [](const metkit::mars2mars::RequestValidity& validity) { return validity.valid; })
+        .def("__repr__", [](const metkit::mars2mars::RequestValidity& validity) {
+            return validity.valid ? std::string{"RequestValidity(valid=True)"}
+                                  : "RequestValidity(valid=False, reason='" + validity.reason + "')";
+        });
+
+    m.def("is_request_valid_for_conversion",
+          [](const py::dict& dict) { return metkit::mars2mars::isRequestValidForConversion(dictToLocalConfig(dict)); });
+    m.def("is_request_valid_for_conversion", [](const metkit::mars::MarsRequest& mars_request) {
+        return metkit::mars2mars::isRequestValidForConversion(mars_request);
+    });
 }
