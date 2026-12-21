@@ -57,6 +57,7 @@ pub mod ffi {
             inherit: bool,
             strict: bool,
         ) -> Result<UniquePtr<MarsRequestWrapper>>;
+        fn expand_alternatives(self: &MarsRequestWrapper) -> Result<UniquePtr<MarsRequestWrapper>>;
 
         // Cross-crate ExternTypes from eckit-sys
         #[namespace = "eckit_bridge"]
