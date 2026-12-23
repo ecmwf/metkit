@@ -67,10 +67,11 @@ std::size_t ensembleMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
 
         // Control forecasts carry no MARS `number`; it is implied to be 0, and they are encoded as ensemble member 0
         // rather than as deterministic fields
-        // Note: class=od,stream=oper,type=fc is a control forecast, and so are its ecPoint (type=gbf/gwt) and its
-        // simulated satellite images (type=ssd, DPRODGOV-151)
-        if (type == "cf" ||
-            (klass == "od" && stream == "oper" && (type == "fc" || type == "gbf" || type == "gwt" || type == "ssd"))) {
+        // Note: stream=oper,type=fc of class=od and class=rd is a control forecast, and so are its ecPoint
+        // (type=gbf/gwt) and its simulated satellite images (type=ssd, DPRODGOV-151). Other classes are not
+        // ensemble systems (e.g. class=mc).
+        if (type == "cf" || ((klass == "od" || klass == "rd") && stream == "oper" &&
+                             (type == "fc" || type == "gbf" || type == "gwt" || type == "ssd"))) {
             return static_cast<std::size_t>(EnsembleType::Individual);
         }
 
