@@ -102,8 +102,12 @@ long resolve_NumberOfForecastsInEnsemble_or_throw(const MarsDict_t& mars, const 
 
     try {
 
-        // Read from misc, or default to 51
-        const auto numberOfForecastsInEnsemble = get_opt<long>(par, "numberOfForecastsInEnsemble").value_or(51L);
+        // Simulated satellite images (type=ssd) exist for the control forecast only: an ensemble of one member
+        // (DPRODGOV-151), whatever the size of the ensemble the control belongs to.
+        // Otherwise read from misc, or default to 51
+        const auto numberOfForecastsInEnsemble = (get_opt<std::string>(mars, "type").value_or("") == "ssd")
+                                                     ? 1L
+                                                     : get_opt<long>(par, "numberOfForecastsInEnsemble").value_or(51L);
         const auto perturbationNumber          = get_opt<long>(mars, "number");
 
         // Basic validation

@@ -148,8 +148,9 @@ std::optional<tables::TypeOfGeneratingProcess> resolve_TypeOfGeneratingProcess_o
                 return TypeOfGeneratingProcess::EnsembleForecast;
             }
 
-            // Note: class=od,stream=oper,type=fc is a control forecast, but may not have other evidence of an ensemble
-            if (klass == "od" && stream == "oper" /* && type == "fc" */) {
+            // Note: stream=oper,type=fc of class=od and class=rd is a control forecast, but may not have other
+            // evidence of an ensemble
+            if ((klass == "od" || klass == "rd") && stream == "oper" /* && type == "fc" */) {
                 return TypeOfGeneratingProcess::EnsembleForecast;
             }
 

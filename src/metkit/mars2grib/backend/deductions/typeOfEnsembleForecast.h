@@ -156,7 +156,9 @@ tables::TypeOfEnsembleForecast resolve_TypeOfEnsembleForecast_or_throw(const Mar
                     }
                 }
             }
-            else if (type == "cf") {
+            else if (type == "cf" || type == "ssd") {
+                // type=ssd: simulated satellite images of the control forecast (class=od,stream=oper; DPRODGOV-151),
+                // the only case in which they are encoded as an ensemble member
                 typeOfEnsembleForecast = tables::TypeOfEnsembleForecast::Unperturbed;
             }
             else if (type == "pf") {
