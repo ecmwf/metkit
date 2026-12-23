@@ -156,7 +156,11 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                     result = tables::TypeOfProcessedData::AnalysisProducts;
                 }
                 else if (marsType == "ssd") {
-                    result = tables::TypeOfProcessedData::ForecastProducts;
+                    // Simulated satellite images: of the control forecast in class=od,stream=oper (DPRODGOV-151),
+                    // of a deterministic forecast otherwise (e.g. stream=lwda)
+                    result = (marsClass == "od" && marsStream == "oper")
+                                 ? tables::TypeOfProcessedData::ControlForecastProducts
+                                 : tables::TypeOfProcessedData::ForecastProducts;
                 }
                 else if (marsType == "pf") {
                     result = tables::TypeOfProcessedData::PerturbedForecastProducts;

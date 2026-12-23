@@ -22,7 +22,7 @@ namespace {
 
 const std::vector<double> values(213988, 250.0);  // N200
 
-// A simulated satellite image (type=ssd) of the deterministic forecast
+// A simulated satellite image (type=ssd) of the operational forecast (class=od,stream=oper)
 eckit::LocalConfiguration satelliteRequest(long param) {
     eckit::LocalConfiguration mars;
     mars.set("class", "od");
@@ -39,6 +39,23 @@ eckit::LocalConfiguration satelliteRequest(long param) {
     mars.set("channel", 7);
     mars.set("ident", 57);
     mars.set("instrument", 207);
+    return mars;
+}
+
+// The operational forecast the images belong to
+eckit::LocalConfiguration controlForecastRequest() {
+    eckit::LocalConfiguration mars;
+    mars.set("class", "od");
+    mars.set("stream", "oper");
+    mars.set("type", "fc");
+    mars.set("expver", "0001");
+    mars.set("grid", "N200");
+    mars.set("packing", "ccsds");
+    mars.set("param", 167);
+    mars.set("levtype", "sfc");
+    mars.set("date", 2026'11'14);
+    mars.set("time", 00'00);
+    mars.set("step", 6);
     return mars;
 }
 
@@ -77,14 +94,44 @@ void checkSatelliteSection4(const metkit::codes::CodesHandle& handle) {
 
 }  // namespace
 
-CASE("a deterministic satellite product uses template 4.204 and local definition 1") {
+// DPRODGOV-151: the forecast of stream=oper is the control forecast, and so are its simulated satellite images.
+// There are no perturbed members of them, so the ensemble has one member.
+CASE("a satellite product of the operational control forecast uses template 4.205, as an ensemble of one") {
+    run([] {
+        auto misc = satelliteMisc();
+        misc.set("numberOfForecastsInEnsemble", 51L);  // the size of the ensemble of the run: not of these images
+        auto encoder = metkit::mars2grib::Mars2Grib();
+        for (const long param : {260510L, 260511L, 260512L}) {
+            const auto handle = encoder.encode(values, satelliteRequest(param), misc);
+            EXPECT_EQUAL(handle->getLong("productDefinitionTemplateNumber"), 205);
+            EXPECT_EQUAL(handle->getLong("localDefinitionNumber"), 1);
+            EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 3);      // control forecast products
+            EXPECT_EQUAL(handle->getLong("typeOfGeneratingProcess"), 4);  // ensemble forecast
+            EXPECT_EQUAL(handle->getLong("typeOfEnsembleForecast"),
+                         encoder.encode(values, controlForecastRequest(), eckit::LocalConfiguration{})
+                             ->getLong("typeOfEnsembleForecast"));
+            EXPECT_EQUAL(handle->getLong("perturbationNumber"), 0);
+            EXPECT_EQUAL(handle->getLong("numberOfForecastsInEnsemble"), 1);
+            EXPECT_EQUAL(handle->getLong("forecastTime"), 6);
+            EXPECT_EQUAL(handle->getLong("paramId"), param);
+            EXPECT_EQUAL(handle->getString("mars.type"), "ssd");
+            checkSatelliteSection4(*handle);
+        }
+    });
+}
+
+CASE("a deterministic satellite product (stream=lwda) uses template 4.204 and local definition 36") {
     run([] {
         auto encoder = metkit::mars2grib::Mars2Grib();
         for (const long param : {260510L, 260511L, 260512L}) {
-            const auto handle = encoder.encode(values, satelliteRequest(param), satelliteMisc());
+            auto mars = satelliteRequest(param);
+            mars.set("stream", "lwda");
+            mars.set("anoffset", 9);
+            const auto handle = encoder.encode(values, mars, satelliteMisc());
 
             EXPECT_EQUAL(handle->getLong("productDefinitionTemplateNumber"), 204);
-            EXPECT_EQUAL(handle->getLong("localDefinitionNumber"), 1);
+            EXPECT_EQUAL(handle->getLong("localDefinitionNumber"), 36);
+            EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 1);  // forecast products
             EXPECT_EQUAL(handle->getLong("forecastTime"), 6);
             EXPECT_EQUAL(handle->getLong("paramId"), param);
             checkSatelliteSection4(*handle);
@@ -100,7 +147,7 @@ CASE("with analysis metadata the local definition is 36, not 192 (24 + 36)") {
         auto encoder      = metkit::mars2grib::Mars2Grib();
         const auto handle = encoder.encode(values, mars, satelliteMisc());
 
-        EXPECT_EQUAL(handle->getLong("productDefinitionTemplateNumber"), 204);
+        EXPECT_EQUAL(handle->getLong("productDefinitionTemplateNumber"), 205);
         EXPECT_EQUAL(handle->getLong("localDefinitionNumber"), 36);
         EXPECT_EQUAL(handle->getLong("offsetToEndOf4DvarWindow"), 9);
         checkSatelliteSection4(*handle);
@@ -214,9 +261,12 @@ CASE("the channel is recovered from Section 4 when decoding, and the product re-
         EXPECT_EQUAL(mars.getLong("channel"), 7);
         EXPECT_EQUAL(mars.getLong("ident"), 57);
         EXPECT_EQUAL(mars.getLong("instrument"), 207);
+        EXPECT_EQUAL(mars.getString("type"), "ssd");
 
         const auto again = encoder.encode(values, mars, misc);
-        EXPECT_EQUAL(again->getLong("productDefinitionTemplateNumber"), 204);
+        EXPECT_EQUAL(again->getLong("productDefinitionTemplateNumber"), 205);
+        EXPECT_EQUAL(again->getLong("typeOfProcessedData"), 3);
+        EXPECT_EQUAL(again->getLong("numberOfForecastsInEnsemble"), 1);
         EXPECT_EQUAL(again->getLong("localDefinitionNumber"), 1);
         checkSatelliteSection4(*again);
     });
