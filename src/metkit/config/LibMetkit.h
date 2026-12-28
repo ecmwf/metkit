@@ -21,7 +21,11 @@ public:
 
     static eckit::PathName configFile(const std::string& filename);
 
-    static uint16_t binaryFilesVersion() { return 3; }
+    // v3: language.bin introduced; v4: params.bin / params-multi.bin store a list of paramids per name
+    static uint16_t binaryFilesVersion() { return 4; }
+
+    /// true if a param name may map to several paramids (METKIT_MULTI_PARAM_VALUES), served from params-multi.bin
+    static bool isMultiParam();
 
     static eckit::PathName languageBinaryFile();
     static eckit::PathName languageYamlFile();

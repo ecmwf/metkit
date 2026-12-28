@@ -42,6 +42,9 @@ public:
     // Expansion
     std::unique_ptr<MarsRequestWrapper> expand(bool inherit, bool strict) const;
 
+    /// Split the lists of alternatives ("228228|228") of an expanded request into separate values.
+    std::unique_ptr<MarsRequestWrapper> expand_alternatives() const;
+
     // Stream serialization
     void encode(eckit_bridge::StreamWrapper& stream) const;
 

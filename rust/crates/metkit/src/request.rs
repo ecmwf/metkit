@@ -256,6 +256,24 @@ impl MarsRequest<Expanded> {
     pub fn set_trusted(&mut self, key: &str, value: impl MarsValue) {
         value.set_on(self, key);
     }
+
+    /// Replace each list of alternatives with the alternatives themselves.
+    ///
+    /// Expanding a parameter may give several paramids for the same name,
+    /// joined with `|` (e.g. `param=228228|228`). This splits them into
+    /// separate values (`param=228228/228`), as required before sending the
+    /// request to a server that does not understand alternatives. The result is
+    /// still [`Expanded`]: the values stay canonical.
+    pub fn expand_alternatives(&self) -> Result<Self> {
+        let inner = self
+            .inner
+            .expand_alternatives()
+            .map_err(crate::Error::from)?;
+        Ok(Self {
+            inner,
+            _state: PhantomData,
+        })
+    }
 }
 
 impl<S: RequestState> MarsRequest<S> {
