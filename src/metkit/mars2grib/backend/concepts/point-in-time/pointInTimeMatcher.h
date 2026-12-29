@@ -22,7 +22,7 @@
 #include <exception>
 
 // Mappings
-#include "metkit/mappings/statistics/StatisticsMappings.h"
+#include "eccodes/mappings/statistics/StatisticsMappings.h"
 
 // Utils
 #include "metkit/mars2grib/backend/concepts/point-in-time/pointInTimeEnum.h"
@@ -98,8 +98,8 @@ std::size_t pointInTimeMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         }
 
         // Params in the ecCodes GRIB2 definitions: point-in-time if they have no statistical processing
-        if (metkit::mappings::isKnownParam(param)) {
-            if (!metkit::mappings::isInstant(param)) {
+        if (eccodes::mappings::isKnownParam(param)) {
+            if (!eccodes::mappings::isInstant(param)) {
                 return compile_time_registry_engine::MISSING;
             }
             return static_cast<std::size_t>(PointInTimeType::Default);

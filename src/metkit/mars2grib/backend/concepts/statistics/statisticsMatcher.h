@@ -24,7 +24,7 @@
 #include <string>
 
 // Mappings
-#include "metkit/mappings/statistics/StatisticsMappings.h"
+#include "eccodes/mappings/statistics/StatisticsMappings.h"
 
 // Utils
 #include "metkit/mars2grib/backend/compile-time-registry-engine/common.h"
@@ -46,8 +46,8 @@ bool isTimeRange(const MarsDict_t& mars) {
 
 // The `StatisticsType` of a typeOfStatisticalProcessing from the param statistics mappings, or nullopt for
 // Instant. One case per enumerator and no default, so that the compiler (-Wswitch) warns when one is added.
-inline std::optional<StatisticsType> toStatisticsType(const metkit::mappings::TypeOfStatisticalProcessing tosp) {
-    using metkit::mappings::TypeOfStatisticalProcessing;
+inline std::optional<StatisticsType> toStatisticsType(const eccodes::mappings::TypeOfStatisticalProcessing tosp) {
+    using eccodes::mappings::TypeOfStatisticalProcessing;
     switch (tosp) {
         case TypeOfStatisticalProcessing::Average:
             return StatisticsType::Average;
@@ -150,8 +150,8 @@ std::size_t statisticsMatcher(const MarsDict_t& mars, const OptDict_t& opt) {
         }
 
         // Params in the ecCodes GRIB2 definitions: statistical if their typeOfStatisticalProcessing is not Instant
-        if (metkit::mappings::isKnownParam(param)) {
-            if (const auto tosp = metkit::mappings::typeOfStatisticalProcessing(param)) {
+        if (eccodes::mappings::isKnownParam(param)) {
+            if (const auto tosp = eccodes::mappings::typeOfStatisticalProcessing(param)) {
                 if (const auto type = toStatisticsType(*tosp)) {
                     return static_cast<std::size_t>(*type);
                 }
