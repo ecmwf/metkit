@@ -156,15 +156,27 @@ tables::TypeOfProcessedData resolve_TypeOfProcessedData_or_throw(const MarsDict_
                     result = tables::TypeOfProcessedData::AnalysisProducts;
                 }
                 else if (marsType == "ssd") {
-                    result = tables::TypeOfProcessedData::ForecastProducts;
+                    // Simulated satellite images: of the control forecast in stream=oper of class=od and class=rd
+                    // (DPRODGOV-151), of a deterministic forecast otherwise (e.g. stream=lwda)
+                    result = ((marsClass == "od" || marsClass == "rd") && marsStream == "oper")
+                                 ? tables::TypeOfProcessedData::ControlForecastProducts
+                                 : tables::TypeOfProcessedData::ForecastProducts;
                 }
                 else if (marsType == "pf") {
                     result = tables::TypeOfProcessedData::PerturbedForecastProducts;
                 }
                 else if (marsType == "gbf" || marsType == "gwt") {
-                    // ecPoint, as in the operational GRIB2: of a forecast in oper, of a perturbed member otherwise
-                    result = (marsStream == "oper") ? tables::TypeOfProcessedData::ForecastProducts
-                                                    : tables::TypeOfProcessedData::PerturbedForecastProducts;
+                    // ecPoint follows the forecast it is based on: the control forecast in stream=oper of class=od
+                    // and class=rd, a deterministic forecast in stream=oper of any other class, a perturbed member
+                    // otherwise (e.g. enfo)
+                    if (marsStream == "oper") {
+                        result = (marsClass == "od" || marsClass == "rd")
+                                     ? tables::TypeOfProcessedData::ControlForecastProducts
+                                     : tables::TypeOfProcessedData::ForecastProducts;
+                    }
+                    else {
+                        result = tables::TypeOfProcessedData::PerturbedForecastProducts;
+                    }
                 }
                 else if (marsType == "efi" || marsType == "sot" || marsType == "cm" || marsType == "cr") {
                     // Index products computed from the control and the perturbed members, as well as cluster products

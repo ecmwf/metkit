@@ -69,6 +69,8 @@ namespace metkit::mars2grib::backend::deductions {
 /// 2. **Automatic deduction**
 /// If no override is provided, the value is deduced from `mars::type`:
 /// - `"cf"` → `Unperturbed`
+/// - `"ssd"` → `Unperturbed` (simulated satellite images of the control forecast: `stream=oper` of `class=od`
+///   and `class=rd`, DPRODGOV-151)
 /// - `"pf"` → `Perturbed`
 /// - `"fc"`, `"gbf"`, `"gwt"`, `"an"`, `"4v"`, `"4i"`, `"eme"` → `Unperturbed` for member 0, `Perturbed` otherwise
 ///   (seasonal `"fc"` streams use the model-physics variants)
@@ -156,7 +158,9 @@ tables::TypeOfEnsembleForecast resolve_TypeOfEnsembleForecast_or_throw(const Mar
                     }
                 }
             }
-            else if (type == "cf") {
+            else if (type == "cf" || type == "ssd") {
+                // type=ssd: simulated satellite images of the control forecast (stream=oper of class=od and class=rd;
+                // DPRODGOV-151), the only case in which they are encoded as an ensemble member
                 typeOfEnsembleForecast = tables::TypeOfEnsembleForecast::Unperturbed;
             }
             else if (type == "pf") {

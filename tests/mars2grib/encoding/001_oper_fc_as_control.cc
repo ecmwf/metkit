@@ -1,16 +1,21 @@
 // SPDX-FileCopyrightText: 2026- European Centre for Medium-Range Weather Forecasts (ECMWF)
 // SPDX-License-Identifier: Apache-2.0
 
+#include <string>
+#include <vector>
+
 #include "eckit/config/LocalConfiguration.h"
 #include "eckit/testing/Test.h"
 #include "metkit/mars2grib/api/Mars2Grib.h"
 
-CASE("stream=oper,type=fc as control forecast") {
+namespace {
+
+void checkControl(const std::string& klass) {
     auto encoder = metkit::mars2grib::Mars2Grib();
 
     eckit::LocalConfiguration mars;
     mars.set("origin", "ecmf");
-    mars.set("class", "od");
+    mars.set("class", klass);
     mars.set("stream", "oper");
     mars.set("type", "fc");
     mars.set("expver", "0001");
@@ -37,6 +42,16 @@ CASE("stream=oper,type=fc as control forecast") {
     EXPECT_EQUAL(handle->getLong("typeOfGeneratingProcess"), 4);  // Ensemble Forecast
     EXPECT_EQUAL(handle->getLong("typeOfEnsembleForecast"), 5);   // Unpertubed Forecast
     EXPECT_EQUAL(handle->getLong("typeOfProcessedData"), 3);      // Control Forecast
+}
+
+}  // namespace
+
+CASE("class=od,stream=oper,type=fc as control forecast") {
+    checkControl("od");
+}
+
+CASE("class=rd,stream=oper,type=fc as control forecast, as class=od") {
+    checkControl("rd");
 }
 
 int main(int argc, char** argv) {
